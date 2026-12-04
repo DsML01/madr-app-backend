@@ -26,18 +26,17 @@ public class RomancistaService {
     }
 
     public RomancistResponse criar(RomancistRequest request) {
-        String nomeSanitizado = StringSanitizer.sanitize(request.nome());
 
         synchronized (writeLock) {
             boolean jaExiste = repositorio.values().stream()
-                    .anyMatch(r -> r.getNome().equalsIgnoreCase(nomeSanitizado));
+                    .anyMatch(r -> r.getNome().equalsIgnoreCase(request.nome()));
 
             if (jaExiste) {
-                throw new RomancistaConflictException(nomeSanitizado);
+                throw new RomancistaConflictException(request.nome());
             }
 
             Long novoId = idGerador.getAndIncrement();
-            Romancista romancista = new Romancista(novoId, nomeSanitizado);
+            Romancista romancista = new Romancista(novoId, request.nome());
             repositorio.put(novoId, romancista);
 
             return toResponse(romancista);
