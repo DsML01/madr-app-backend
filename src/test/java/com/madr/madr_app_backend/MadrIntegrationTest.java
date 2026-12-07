@@ -107,7 +107,7 @@ class MadrIntegrationTest {
     }
 
     @Test
-    @DisplayName("PATCH e DELETE /livro/{id} - Deve atualizar parcialmente, impedir excluir romancista com livro e excluir livro")
+    @DisplayName("PATCH e DELETE /livro/{id} - Deve atualizar parcialmente e excluir livro")
     void deveAtualizarEExcluirLivroEndToEnd() throws Exception {
         MvcResult romancistaResult = mockMvc.perform(post("/romancista")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -133,9 +133,6 @@ class MadrIntegrationTest {
                 .andExpect(jsonPath("$.ano").value(1938))
                 .andExpect(jsonPath("$.romancistaId").value(romancistaId));
 
-        mockMvc.perform(delete("/romancista/{id}", romancistaId))
-                .andExpect(status().isConflict());
-
         mockMvc.perform(delete("/livro/{id}", livroId))
                 .andExpect(status().isNoContent());
 
@@ -144,6 +141,45 @@ class MadrIntegrationTest {
 
         mockMvc.perform(delete("/romancista/{id}", romancistaId))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("DELETE /romancista/{id} - Deve excluir o romancista e apagar seus livros")
+    void deveExcluirRomancistaEApagarSeusLivros() throws Exception {
+        MvcResult romancistaResult = mockMvc.perform(post("/romancista")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RomancistRequest("Jorge Amado"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Long romancistaId = extractId(romancistaResult);
+
+        MvcResult livro1Result = mockMvc.perform(post("/livro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LivroRequest("Capitães da Areia", 1937, romancistaId))))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        MvcResult livro2Result = mockMvc.perform(post("/livro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LivroRequest("Tieta do Agreste", 1977, romancistaId))))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Long livro1Id = extractId(livro1Result);
+        Long livro2Id = extractId(livro2Result);
+
+        mockMvc.perform(delete("/romancista/{id}", romancistaId))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/romancista/{id}", romancistaId))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/livro/{id}", livro1Id))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/livro/{id}", livro2Id))
+                .andExpect(status().isNotFound());
     }
 
     private Long extractId(MvcResult result) throws Exception {
