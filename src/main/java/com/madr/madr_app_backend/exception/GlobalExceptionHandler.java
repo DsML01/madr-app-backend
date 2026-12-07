@@ -1,5 +1,6 @@
 package com.madr.madr_app_backend.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.validation.FieldError;
@@ -68,6 +69,17 @@ public class GlobalExceptionHandler{
         problem.setTitle("Conflito de dados");
         problem.setType(URI.create("https://madr.com/errors/conflict"));
 
+        return problem;
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "Operação não permitida pois viola restrição de integridade no banco de dados"
+        );
+        problem.setTitle("Conflito de dados");
+        problem.setType(URI.create("https://madr.com/errors/conflict"));
         return problem;
     }
 }
