@@ -12,6 +12,7 @@ import com.madr.madr_app_backend.model.Romancista;
 import com.madr.madr_app_backend.repository.LivroRepository;
 import com.madr.madr_app_backend.repository.RomancistaRepository;
 import com.madr.madr_app_backend.util.StringSanitizer;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -50,8 +51,12 @@ public class LivroService {
         livro.setTitulo(tituloSanitizado);
         livro.setRomancista(romancista);
 
-        Livro salvo = livroRepository.save(livro);
-        return livroMapper.toResponse(salvo);
+        try {
+            Livro salvo = livroRepository.saveAndFlush(livro);
+            return livroMapper.toResponse(salvo);
+        } catch (DataIntegrityViolationException ex) {
+            throw new LivroConflictException(tituloSanitizado);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -102,7 +107,12 @@ public class LivroService {
             existente.setRomancista(novoRomancista);
         }
 
-        return livroMapper.toResponse(livroRepository.save(existente));
+        try {
+            Livro salvo = livroRepository.saveAndFlush(existente);
+            return livroMapper.toResponse(salvo);
+        } catch (DataIntegrityViolationException ex) {
+            throw new LivroConflictException(existente.getTitulo());
+        }
     }
 
     @Transactional
