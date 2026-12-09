@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -57,12 +58,15 @@ public class LivroController {
     }
 
     @Operation(summary = "Lista livros com filtro opcional por título e ano (paginado)")
-    @ApiResponse(responseCode = "200", description = "Página de livros retornada com sucesso")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de livros retornada com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Parâmetro de ordenação inválido")
+    })
     @GetMapping
     public ResponseEntity<Page<LivroResponse>> listar(
             @RequestParam(required = false) String titulo,
             @RequestParam(required = false) Integer ano,
-            @PageableDefault(size = 10, sort = "id") Pageable pageable) {
+            @ParameterObject @PageableDefault(size = 10, sort = "id") Pageable pageable) {
         return ResponseEntity.ok(service.listar(titulo, ano, pageable));
     }
 
