@@ -1,6 +1,7 @@
 package com.madr.madr_app_backend.exception;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.validation.FieldError;
@@ -80,6 +81,17 @@ public class GlobalExceptionHandler{
         );
         problem.setTitle("Conflito de dados");
         problem.setType(URI.create("https://madr.com/errors/conflict"));
+        return problem;
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ProblemDetail handleInvalidSortProperty(PropertyReferenceException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                "Propriedade de ordenação inválida: '" + ex.getPropertyName() + "'"
+        );
+        problem.setTitle("Parâmetro de ordenação inválido");
+        problem.setType(URI.create("https://madr.com/errors/bad-request"));
         return problem;
     }
 }
