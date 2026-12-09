@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -49,7 +50,7 @@ class RomancistaServiceTest {
     @DisplayName("Deve criar romancista sanitizando o nome e salvando no repositório")
     void deveCriarRomancistaSanitizandoNome() {
         when(repository.existsByNome("machado de assis")).thenReturn(false);
-        when(repository.save(any(Romancista.class)))
+        when(repository.saveAndFlush(any(Romancista.class)))
                 .thenAnswer(invocation -> {
                     Romancista salvo = invocation.getArgument(0);
                     return new Romancista(1L, salvo.getNome());
@@ -60,7 +61,7 @@ class RomancistaServiceTest {
         assertThat(response.id()).isEqualTo(1L);
         assertThat(response.nome()).isEqualTo("machado de assis");
         verify(repository).existsByNome("machado de assis");
-        verify(repository).save(any(Romancista.class));
+        verify(repository).saveAndFlush(any(Romancista.class));
     }
 
     @Test
@@ -109,12 +110,13 @@ class RomancistaServiceTest {
         Romancista existente = new Romancista(1L, "machado de assis");
         when(repository.findById(1L)).thenReturn(Optional.of(existente));
         when(repository.existsByNomeAndIdNot("joaquim maria machado", 1L)).thenReturn(false);
-        when(repository.save(any(Romancista.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(repository.saveAndFlush(any(Romancista.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         RomancistResponse atualizado = service.atualizar(1L, new RomancistRequest("  Joaquim Maria Machado  "));
 
         assertThat(atualizado.id()).isEqualTo(1L);
         assertThat(atualizado.nome()).isEqualTo("joaquim maria machado");
+        verify(repository).saveAndFlush(any(Romancista.class));
     }
 
     @Test
@@ -142,5 +144,30 @@ class RomancistaServiceTest {
 
         assertThatThrownBy(() -> service.excluir(99L))
                 .isInstanceOf(RomancistaNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("Deve traduzir violação da constraint única ao criar em corrida para RomancistaConflictException")
+    void deveTraduzirViolacaoDeUnicidadeParaRomancistaConflictAoCriar() {
+        when(repository.existsByNome("machado de assis")).thenReturn(false);
+        when(repository.saveAndFlush(any(Romancista.class)))
+                .thenThrow(new DataIntegrityViolationException("uk_romancista_nome"));
+
+        assertThatThrownBy(() -> service.criar(new RomancistRequest("  Machado de Assis  ")))
+                .isInstanceOf(RomancistaConflictException.class)
+                .hasMessageContaining("machado de assis");
+    }
+
+    @Test
+    @DisplayName("Deve traduzir violação da constraint única ao atualizar em corrida para RomancistaConflictException")
+    void deveTraduzirViolacaoDeUnicidadeParaRomancistaConflictAoAtualizar() {
+        when(repository.findById(1L)).thenReturn(Optional.of(new Romancista(1L, "clarice lispector")));
+        when(repository.existsByNomeAndIdNot("machado de assis", 1L)).thenReturn(false);
+        when(repository.saveAndFlush(any(Romancista.class)))
+                .thenThrow(new DataIntegrityViolationException("uk_romancista_nome"));
+
+        assertThatThrownBy(() -> service.atualizar(1L, new RomancistRequest("  Machado de Assis  ")))
+                .isInstanceOf(RomancistaConflictException.class)
+                .hasMessageContaining("machado de assis");
     }
 }
