@@ -8,25 +8,32 @@ import com.madr.madr_app_backend.exception.GlobalExceptionHandler;
 import com.madr.madr_app_backend.exception.LivroConflictException;
 import com.madr.madr_app_backend.exception.LivroNotFoundException;
 import com.madr.madr_app_backend.exception.RomancistaNotFoundException;
+import com.madr.madr_app_backend.model.Livro;
 import com.madr.madr_app_backend.service.LivroService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mapping.PropertyReferenceException;
+import org.springframework.data.util.TypeInformation;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -134,18 +141,37 @@ class LivroControllerTest {
     }
 
     @Test
-    @DisplayName("GET /livro - Deve retornar página filtrada por título e ano")
+    @DisplayName("GET /livro - Deve retornar página filtrada com tamanho padrão 10 e ordenação por id")
     void deveListarLivrosPaginado() throws Exception {
         LivroResponse livro = new LivroResponse(1L, "dom casmurro", 1899, 1L);
         when(service.listar(eq("casmurro"), eq(1899), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(livro), PageRequest.of(0, 10), 1));
+                .thenReturn(new PageImpl<>(List.of(livro), PageRequest.of(0, 10, Sort.by("id")), 1));
 
         mockMvc.perform(get("/livro")
                         .param("titulo", "casmurro")
                         .param("ano", "1899"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].titulo").value("dom casmurro"))
+                .andExpect(jsonPath("$.size").value(10))
                 .andExpect(jsonPath("$.totalElements").value(1));
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(service).listar(eq("casmurro"), eq(1899), pageableCaptor.capture());
+        assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(10);
+        assertThat(pageableCaptor.getValue().getSort()).isEqualTo(Sort.by("id"));
+    }
+
+    @Test
+    @DisplayName("GET /livro?sort=foo - Deve retornar 400 Bad Request quando o campo de ordenação não existir")
+    void deveRetornar400QuandoSortForInvalido() throws Exception {
+        when(service.listar(any(), any(), any(Pageable.class)))
+                .thenThrow(new PropertyReferenceException("foo", TypeInformation.of(Livro.class), List.of()));
+
+        mockMvc.perform(get("/livro").param("sort", "foo"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Parâmetro de ordenação inválido"))
+                .andExpect(jsonPath("$.detail").value("Propriedade de ordenação inválida: 'foo'"));
     }
 
     @Test
