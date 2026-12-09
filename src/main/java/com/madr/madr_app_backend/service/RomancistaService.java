@@ -8,6 +8,7 @@ import com.madr.madr_app_backend.mapper.RomancistaMapper;
 import com.madr.madr_app_backend.model.Romancista;
 import com.madr.madr_app_backend.repository.RomancistaRepository;
 import com.madr.madr_app_backend.util.StringSanitizer;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -33,8 +34,12 @@ public class RomancistaService {
         }
 
         Romancista romancista = mapper.toEntity(request);
-        Romancista salvo = repository.save(romancista);
-        return mapper.toResponse(salvo);
+        try {
+            Romancista salvo = repository.saveAndFlush(romancista);
+            return mapper.toResponse(salvo);
+        } catch (DataIntegrityViolationException ex) {
+            throw new RomancistaConflictException(request.nome());
+        }
     }
 
     @Transactional(readOnly = true)
@@ -69,7 +74,12 @@ public class RomancistaService {
         }
 
         existente.setNome(novoNomeSanitizado);
-        return mapper.toResponse(repository.save(existente));
+        try {
+            Romancista salvo = repository.saveAndFlush(existente);
+            return mapper.toResponse(salvo);
+        } catch (DataIntegrityViolationException ex) {
+            throw new RomancistaConflictException(novoNomeSanitizado);
+        }
     }
 
     @Transactional
