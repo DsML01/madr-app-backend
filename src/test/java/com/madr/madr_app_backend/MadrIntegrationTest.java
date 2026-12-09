@@ -19,6 +19,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -74,9 +77,19 @@ class MadrIntegrationTest {
                         .param("titulo", "  CASMURRO ")
                         .param("ano", "1899"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(10))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].titulo").value("dom casmurro"))
                 .andExpect(jsonPath("$.content[0].romancistaId").value(romancistaId));
+
+        mockMvc.perform(get("/livro").param("sort", "foo"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/livro'].get.parameters[*].name", hasItems("page", "size", "sort")))
+                .andExpect(jsonPath("$.paths['/livro'].get.parameters[*].name", not(hasItem("pageable"))));
     }
 
     @Test
