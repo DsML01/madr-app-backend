@@ -1,21 +1,25 @@
 package com.madr.madr_app_backend.exception;
 
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler{
@@ -37,23 +41,29 @@ public class GlobalExceptionHandler{
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail handleValidationErrors(MethodArgumentNotValidException ex){
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Dados de entrada inválidos");
-        problem.setTitle("Erro de validação");
-        problem.setType(URI.create("https://madr.com/errors/bad-request"));
+    public ProblemDetail handleValidationErrors(MethodArgumentNotValidException ex) {
+        Map<String, Set<String>> invalidFields = new TreeMap<>();
+        adicionarErrosDeCampo(invalidFields, ex.getBindingResult().getFieldErrors());
+        return criarProblemDeValidacao(invalidFields);
+    }
 
-        Map<String, Set<String>> invalidFields = ex.getBindingResult().getFieldErrors().stream()
-                .collect(Collectors.groupingBy(
-                        FieldError::getField,
-                        TreeMap::new,
-                        Collectors.mapping(
-                                error -> Objects.requireNonNullElse(error.getDefaultMessage(), "Valor inválido"),
-                                Collectors.toCollection(TreeSet::new)
-                        )
-                ));
-        problem.setProperty("invalidFields", invalidFields);
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ProblemDetail handleMethodValidationErrors(HandlerMethodValidationException ex) {
+        Map<String, Set<String>> invalidFields = new TreeMap<>();
 
-        return problem;
+        for (ParameterValidationResult result : ex.getParameterValidationResults()) {
+            if (result instanceof ParameterErrors beanErrors) {
+                adicionarErrosDeCampo(invalidFields, beanErrors.getFieldErrors());
+            } else {
+                String paramName = Objects.requireNonNullElse(result.getMethodParameter().getParameterName(), "param");
+                for (MessageSourceResolvable error : result.getResolvableErrors()) {
+                    invalidFields.computeIfAbsent(paramName, k -> new TreeSet<>())
+                            .add(Objects.requireNonNullElse(error.getDefaultMessage(), "Valor inválido"));
+                }
+            }
+        }
+
+        return criarProblemDeValidacao(invalidFields);
     }
 
     @ExceptionHandler(LivroNotFoundException.class)
@@ -92,6 +102,21 @@ public class GlobalExceptionHandler{
         );
         problem.setTitle("Parâmetro de ordenação inválido");
         problem.setType(URI.create("https://madr.com/errors/bad-request"));
+        return problem;
+    }
+
+    private void adicionarErrosDeCampo(Map<String, Set<String>> invalidFields, List<FieldError> fieldErrors) {
+        for (FieldError error : fieldErrors) {
+            invalidFields.computeIfAbsent(error.getField(), k -> new TreeSet<>())
+                    .add(Objects.requireNonNullElse(error.getDefaultMessage(), "Valor inválido"));
+        }
+    }
+
+    private ProblemDetail criarProblemDeValidacao(Map<String, Set<String>> invalidFields) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Dados de entrada inválidos");
+        problem.setTitle("Erro de validação");
+        problem.setType(URI.create("https://madr.com/errors/bad-request"));
+        problem.setProperty("invalidFields", invalidFields);
         return problem;
     }
 }
