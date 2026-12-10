@@ -11,6 +11,8 @@ import com.madr.madr_app_backend.service.RomancistaService;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -23,6 +25,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -223,5 +226,28 @@ public class RomancistaControllerTest {
         doThrow(new RomancistaNotFoundException(99L)).when(service).excluir(99L);
         mockMvc.perform(delete("/romancista/99"))
                 .andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {-1L, 0L})
+    @DisplayName("GET, PATCH e DELETE /romancista/{id} - Deve retornar 400 quando o id na URL não for positivo")
+    void deveRetornar400QuandoIdNaUrlNaoForPositivo(long idInvalido) throws Exception {
+        RomancistRequest request = new RomancistRequest("Machado de Assis");
+
+        mockMvc.perform(get("/romancista/{id}", idInvalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.invalidFields.id[0]").value("O id deve ser positivo"));
+
+        mockMvc.perform(patch("/romancista/{id}", idInvalido)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.invalidFields.id[0]").value("O id deve ser positivo"));
+
+        mockMvc.perform(delete("/romancista/{id}", idInvalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.invalidFields.id[0]").value("O id deve ser positivo"));
+
+        verifyNoInteractions(service);
     }
 }
