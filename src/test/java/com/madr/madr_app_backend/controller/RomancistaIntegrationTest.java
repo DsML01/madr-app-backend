@@ -166,6 +166,29 @@ class RomancistaIntegrationTest {
                 .andExpect(jsonPath("$[1].id").value(id2));
     }
 
+    @Test
+    @DisplayName("PATCH /romancista/{id} - Deve retornar 200 ao atualizar romancista para o próprio nome com outra caixa e espaços")
+    void devePermitirAtualizarParaOMesmoNomeComOutraCaixaEEspacos() throws Exception {
+        MvcResult criado = mockMvc.perform(post("/romancista")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome": "Machado de Assis"}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Long id = extractId(criado);
+
+        mockMvc.perform(patch("/romancista/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome": "  MACHADO   DE   ASSIS  "}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.nome").value("machado de assis"));
+    }
+
     private Long extractId(MvcResult result) throws Exception {
         JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
         return json.get("id").asLong();
