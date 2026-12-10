@@ -3,15 +3,20 @@ package com.madr.madr_app_backend.exception;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.mapping.PropertyReferenceException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.net.URI;
 import java.util.List;
@@ -22,7 +27,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 @RestControllerAdvice
-public class GlobalExceptionHandler{
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(RomancistaNotFoundException.class)
     public ProblemDetail handleNotFound(RomancistaNotFoundException ex) {
@@ -40,15 +45,25 @@ public class GlobalExceptionHandler{
         return problem;
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail handleValidationErrors(MethodArgumentNotValidException ex) {
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request
+    ) {
         Map<String, Set<String>> invalidFields = new TreeMap<>();
         adicionarErrosDeCampo(invalidFields, ex.getBindingResult().getFieldErrors());
-        return criarProblemDeValidacao(invalidFields);
+        return handleExceptionInternal(ex, criarProblemDeValidacao(invalidFields), headers, status, request);
     }
 
-    @ExceptionHandler(HandlerMethodValidationException.class)
-    public ProblemDetail handleMethodValidationErrors(HandlerMethodValidationException ex) {
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request
+    ) {
         Map<String, Set<String>> invalidFields = new TreeMap<>();
 
         for (ParameterValidationResult result : ex.getParameterValidationResults()) {
@@ -63,7 +78,7 @@ public class GlobalExceptionHandler{
             }
         }
 
-        return criarProblemDeValidacao(invalidFields);
+        return handleExceptionInternal(ex, criarProblemDeValidacao(invalidFields), headers, status, request);
     }
 
     @ExceptionHandler(LivroNotFoundException.class)
