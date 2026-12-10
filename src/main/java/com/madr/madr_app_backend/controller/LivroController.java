@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -50,10 +51,12 @@ public class LivroController {
     @Operation(summary = "Busca livro por ID")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Livro encontrado"),
+            @ApiResponse(responseCode = "400", description = "ID inválido"),
             @ApiResponse(responseCode = "404", description = "Livro não encontrado")
     })
     @GetMapping("/{id}")
-    public ResponseEntity<LivroResponse> buscarPorId(@PathVariable Long id) {
+    public ResponseEntity<LivroResponse> buscarPorId(
+            @PathVariable @Positive(message = "O id deve ser positivo") Long id) {
         return ResponseEntity.ok(service.buscarPorId(id));
     }
 
@@ -80,7 +83,7 @@ public class LivroController {
 
     @PatchMapping("/{id}")
     public ResponseEntity<LivroResponse> atualizar(
-            @PathVariable Long id,
+            @PathVariable @Positive(message = "O id deve ser positivo") Long id,
             @RequestBody @Valid LivroPatchRequest request) {
         return ResponseEntity.ok(service.atualizar(id, request));
     }
@@ -88,10 +91,12 @@ public class LivroController {
     @Operation(summary = "Exclui um livro do acervo")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Livro excluído com sucesso"),
+            @ApiResponse(responseCode = "400", description = "ID inválido"),
             @ApiResponse(responseCode = "404", description = "Livro não encontrado")
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+    public ResponseEntity<Void> excluir(
+            @PathVariable @Positive(message = "O id deve ser positivo") Long id) {
         service.excluir(id);
         return ResponseEntity.noContent().build();
     }

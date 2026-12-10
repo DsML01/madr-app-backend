@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -49,10 +50,12 @@ public class RomancistaController {
     @Operation(summary = "Busca romancista por ID")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Romancista encontrado"),
+            @ApiResponse(responseCode = "400", description = "ID inválido"),
             @ApiResponse(responseCode = "404", description = "Romancista não encontrado")
     })
     @GetMapping("/{id}")
-    public ResponseEntity<RomancistResponse> buscarPorId(@PathVariable Long id) {
+    public ResponseEntity<RomancistResponse> buscarPorId(
+            @PathVariable @Positive(message = "O id deve ser positivo") Long id) {
         return ResponseEntity.ok(service.buscarPorId(id));
     }
 
@@ -72,7 +75,7 @@ public class RomancistaController {
     })
     @PatchMapping("/{id}")
     public ResponseEntity<RomancistResponse> atualizar(
-            @PathVariable Long id,
+            @PathVariable @Positive(message = "O id deve ser positivo") Long id,
             @RequestBody @Valid RomancistRequest request) {
         return ResponseEntity.ok(service.atualizar(id, request));
     }
@@ -80,10 +83,12 @@ public class RomancistaController {
     @Operation(summary = "Exclui um romancista do acervo")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Romancista excluído com sucesso"),
+            @ApiResponse(responseCode = "400", description = "ID inválido"),
             @ApiResponse(responseCode = "404", description = "Romancista não encontrado")
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+    public ResponseEntity<Void> excluir(
+            @PathVariable @Positive(message = "O id deve ser positivo") Long id) {
         service.excluir(id);
         return ResponseEntity.noContent().build();
     }
