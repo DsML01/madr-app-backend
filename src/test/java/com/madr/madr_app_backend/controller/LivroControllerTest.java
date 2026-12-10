@@ -12,6 +12,8 @@ import com.madr.madr_app_backend.model.Livro;
 import com.madr.madr_app_backend.service.LivroService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -34,6 +36,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -222,5 +225,28 @@ class LivroControllerTest {
 
         mockMvc.perform(delete("/livro/99"))
                 .andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {-1L, 0L})
+    @DisplayName("GET, PATCH e DELETE /livro/{id} - Deve retornar 400 quando o id na URL não for positivo")
+    void deveRetornar400QuandoIdNaUrlNaoForPositivo(long idInvalido) throws Exception {
+        LivroPatchRequest patch = new LivroPatchRequest("Novo Título", null, null);
+
+        mockMvc.perform(get("/livro/{id}", idInvalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.invalidFields.id[0]").value("O id deve ser positivo"));
+
+        mockMvc.perform(patch("/livro/{id}", idInvalido)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(patch)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.invalidFields.id[0]").value("O id deve ser positivo"));
+
+        mockMvc.perform(delete("/livro/{id}", idInvalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.invalidFields.id[0]").value("O id deve ser positivo"));
+
+        verifyNoInteractions(service);
     }
 }
