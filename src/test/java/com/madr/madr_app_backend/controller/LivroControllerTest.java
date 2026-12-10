@@ -249,4 +249,27 @@ class LivroControllerTest {
 
         verifyNoInteractions(service);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            """
+            {"titulo": "Dom Casmurro", "ano": 1899, "romancistaId": 01}
+            """,
+            """
+            {"titulo": "Dom Casmurro", "ano": "abc", "romancistaId": 1}
+            """
+    })
+    @DisplayName("POST /livro - Deve retornar 400 com ProblemDetail quando o JSON for malformado ou tiver tipo inválido")
+    void deveRetornar400ComProblemDetailQuandoJsonForMalformado(String payloadInvalido) throws Exception {
+        mockMvc.perform(post("/livro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payloadInvalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").isNotEmpty())
+                .andExpect(jsonPath("$.detail").isNotEmpty());
+
+        verifyNoInteractions(service);
+    }
 }
