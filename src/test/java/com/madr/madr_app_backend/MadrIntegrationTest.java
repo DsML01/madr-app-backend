@@ -7,6 +7,8 @@ import com.madr.madr_app_backend.dto.LivroRequest;
 import com.madr.madr_app_backend.dto.RomancistRequest;
 import com.madr.madr_app_backend.repository.LivroRepository;
 import com.madr.madr_app_backend.repository.RomancistaRepository;
+import com.madr.madr_app_backend.security.AuthenticatedConta;
+import com.madr.madr_app_backend.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -22,8 +25,12 @@ import org.springframework.test.web.servlet.MvcResult;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.not;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -42,16 +49,24 @@ class MadrIntegrationTest {
     @Autowired
     private RomancistaRepository romancistaRepository;
 
+    @Autowired
+    private JwtService jwtService;
+
     @BeforeEach
     void limparBanco() {
         livroRepository.deleteAllInBatch();
         romancistaRepository.deleteAllInBatch();
     }
 
+    private String bearerToken() {
+        return "Bearer " + jwtService.gerarToken(new AuthenticatedConta(1L, "leitor@madr.com"));
+    }
+
     @Test
     @DisplayName("Fluxo completo: criar romancista -> criar livro -> buscar livro com filtro parcial e ano")
     void deveCriarRomancistaCriarLivroEBuscarComFiltro() throws Exception {
         MvcResult romancistaResult = mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new RomancistRequest("  Machado de Assis  "))))
                 .andExpect(status().isCreated())
@@ -61,6 +76,7 @@ class MadrIntegrationTest {
         Long romancistaId = extractId(romancistaResult);
 
         mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LivroRequest("  Dom Casmurro?  ", 1899, romancistaId))))
                 .andExpect(status().isCreated())
@@ -69,6 +85,7 @@ class MadrIntegrationTest {
                 .andExpect(jsonPath("$.romancistaId").value(romancistaId));
 
         mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LivroRequest("Memórias Póstumas de Brás Cubas", 1881, romancistaId))))
                 .andExpect(status().isCreated());
@@ -96,11 +113,13 @@ class MadrIntegrationTest {
     @DisplayName("POST /livro - Deve retornar 409 em título duplicado (após sanitização) e 404 para romancista inexistente")
     void deveValidarConflitoDeTituloERomancistaInexistente() throws Exception {
         mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LivroRequest("Dom Casmurro", 1899, 999L))))
                 .andExpect(status().isNotFound());
 
         MvcResult romancistaResult = mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new RomancistRequest("Clarice Lispector"))))
                 .andExpect(status().isCreated())
@@ -109,11 +128,13 @@ class MadrIntegrationTest {
         Long romancistaId = extractId(romancistaResult);
 
         mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LivroRequest("A Hora da Estrela", 1977, romancistaId))))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LivroRequest("  a   HORA  da  estrela? ", 1977, romancistaId))))
                 .andExpect(status().isConflict());
@@ -123,6 +144,7 @@ class MadrIntegrationTest {
     @DisplayName("PATCH e DELETE /livro/{id} - Deve atualizar parcialmente e excluir livro")
     void deveAtualizarEExcluirLivroEndToEnd() throws Exception {
         MvcResult romancistaResult = mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new RomancistRequest("Jorge Amado"))))
                 .andExpect(status().isCreated())
@@ -131,6 +153,7 @@ class MadrIntegrationTest {
         Long romancistaId = extractId(romancistaResult);
 
         MvcResult livroResult = mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LivroRequest("Capitães da Areia", 1937, romancistaId))))
                 .andExpect(status().isCreated())
@@ -139,6 +162,7 @@ class MadrIntegrationTest {
         Long livroId = extractId(livroResult);
 
         mockMvc.perform(patch("/livro/{id}", livroId)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LivroPatchRequest("  Capitães da Areia Edição Comemorativa  ", 1938, null))))
                 .andExpect(status().isOk())
@@ -146,13 +170,15 @@ class MadrIntegrationTest {
                 .andExpect(jsonPath("$.ano").value(1938))
                 .andExpect(jsonPath("$.romancistaId").value(romancistaId));
 
-        mockMvc.perform(delete("/livro/{id}", livroId))
+        mockMvc.perform(delete("/livro/{id}", livroId)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken()))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/livro/{id}", livroId))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete("/romancista/{id}", romancistaId))
+        mockMvc.perform(delete("/romancista/{id}", romancistaId)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken()))
                 .andExpect(status().isNoContent());
     }
 
@@ -160,6 +186,7 @@ class MadrIntegrationTest {
     @DisplayName("DELETE /romancista/{id} - Deve excluir o romancista e apagar seus livros")
     void deveExcluirRomancistaEApagarSeusLivros() throws Exception {
         MvcResult romancistaResult = mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new RomancistRequest("Jorge Amado"))))
                 .andExpect(status().isCreated())
@@ -168,12 +195,14 @@ class MadrIntegrationTest {
         Long romancistaId = extractId(romancistaResult);
 
         MvcResult livro1Result = mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LivroRequest("Capitães da Areia", 1937, romancistaId))))
                 .andExpect(status().isCreated())
                 .andReturn();
 
         MvcResult livro2Result = mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LivroRequest("Tieta do Agreste", 1977, romancistaId))))
                 .andExpect(status().isCreated())
@@ -182,7 +211,8 @@ class MadrIntegrationTest {
         Long livro1Id = extractId(livro1Result);
         Long livro2Id = extractId(livro2Result);
 
-        mockMvc.perform(delete("/romancista/{id}", romancistaId))
+        mockMvc.perform(delete("/romancista/{id}", romancistaId)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken()))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/romancista/{id}", romancistaId))
