@@ -1,0 +1,52 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# DELETE /conta/{id} — Excluir Própria Conta
+
+Exige autenticação JWT e autorização de dono (`id` na URL deve pertencer à conta autenticada).
+
+## 1. Erro — Sem token (`401 Unauthorized` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: DELETE
+  - type: url
+    content: "{{BASE_URL}}/conta/{{CONTA_ID}}"
+---
+
+## 2. Erro — Tentar excluir a conta de outra pessoa (`403 Forbidden` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: DELETE
+  - type: url
+    content: "{{BASE_URL}}/conta/{{OUTRA_CONTA_ID}}"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+---
+
+## 3. Sucesso — Dono exclui a própria conta (`204 No Content`)
+
+Execute por último na demonstração, pois remove a conta autenticada do banco.
+
+---
+type: request
+content:
+  - type: method
+    content: DELETE
+  - type: url
+    content: "{{BASE_URL}}/conta/{{CONTA_ID}}"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+---

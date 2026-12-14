@@ -1,0 +1,42 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# GET /livro — Listar e Filtrar Livros (Paginado)
+
+Rota pública com paginação (`page`, `size`, `sort`) e filtros opcionais por `titulo` (parcial sanitizado) e `ano`.
+
+## 1. Listar página padrão (`200 OK`)
+
+---
+type: request
+content:
+  - type: method
+    content: GET
+  - type: url
+    content: "{{BASE_URL}}/livro?page=0&size=10&sort=id"
+---
+
+## 2. Filtrar por título parcial e ano (`200 OK`)
+
+---
+type: request
+content:
+  - type: method
+    content: GET
+  - type: url
+    content: "{{BASE_URL}}/livro?titulo=casmurro&ano=1899"
+---
+
+## 3. Erro — Campo de ordenação inexistente (`400 Bad Request` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: GET
+  - type: url
+    content: "{{BASE_URL}}/livro?sort=campoInexistente"
+---

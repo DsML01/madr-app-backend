@@ -1,0 +1,82 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# POST /romancista — Cadastrar Romancista
+
+Rota protegida por JWT. Sanitiza o nome antes de validar/salvar e guarda `ROMANCISTA_ID` em variável de runtime.
+
+## 1. Sucesso (`201 Created`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/romancista"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "nome": "  Machado   de  Assis? "
+      }
+  - type: post_script
+    content: |
+      if (response.status === 201 && response.body?.id) {
+        await voiden.variables.set("ROMANCISTA_ID", String(response.body.id));
+      }
+---
+
+## 2. Erro — Sem autenticação (`401 Unauthorized` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/romancista"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "nome": "Clarice Lispector"
+      }
+---
+
+## 3. Erro — Romancista duplicado (`409 Conflict` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/romancista"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "nome": "MACHADO DE ASSIS"
+      }
+---

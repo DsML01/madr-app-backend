@@ -1,0 +1,58 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# POST /token — Login (Troca E-mail e Senha por JWT)
+
+Autentica a conta e grava automaticamente o `accessToken` na variável de runtime `ACCESS_TOKEN`, alimentando todas as requisições protegidas da coleção.
+
+## 1. Sucesso — Obter JWT e encadear `ACCESS_TOKEN` (`200 OK`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/token"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+      - key: Accept
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "email": "{{MADR_EMAIL}}",
+        "senha": "{{MADR_SENHA}}"
+      }
+  - type: post_script
+    content: |
+      if (response.status === 200 && response.body?.accessToken) {
+        await voiden.variables.set("ACCESS_TOKEN", response.body.accessToken);
+      }
+---
+
+## 2. Erro — Credenciais inválidas (`401 Unauthorized` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/token"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "email": "{{MADR_EMAIL}}",
+        "senha": "senha-incorreta"
+      }
+---

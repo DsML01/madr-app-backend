@@ -1,0 +1,42 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# GET /livro/{id} — Buscar Livro por ID
+
+Rota pública para consulta de um livro específico pelo ID.
+
+## 1. Sucesso (`200 OK`)
+
+---
+type: request
+content:
+  - type: method
+    content: GET
+  - type: url
+    content: "{{BASE_URL}}/livro/{{LIVRO_ID}}"
+---
+
+## 2. Erro — Livro não encontrado (`404 Not Found` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: GET
+  - type: url
+    content: "{{BASE_URL}}/livro/99999"
+---
+
+## 3. Erro — ID não positivo (`400 Bad Request` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: GET
+  - type: url
+    content: "{{BASE_URL}}/livro/-1"
+---

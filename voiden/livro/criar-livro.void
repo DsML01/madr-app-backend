@@ -1,0 +1,114 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# POST /livro — Cadastrar Livro
+
+Rota protegida por JWT. Sanitiza o `titulo`, valida vínculo com `romancistaId` existente e salva `LIVRO_ID` em variável de runtime.
+
+## 1. Sucesso (`201 Created`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/livro"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "titulo": "  Dom   Casmurro? ",
+        "ano": 1899,
+        "romancistaId": {{ROMANCISTA_ID}}
+      }
+  - type: post_script
+    content: |
+      if (response.status === 201 && response.body?.id) {
+        await voiden.variables.set("LIVRO_ID", String(response.body.id));
+      }
+---
+
+## 2. Erro — Sem token (`401 Unauthorized` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/livro"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "titulo": "Quincas Borba",
+        "ano": 1891,
+        "romancistaId": {{ROMANCISTA_ID}}
+      }
+---
+
+## 3. Erro — Romancista inexistente (`404 Not Found` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/livro"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "titulo": "Livro Orfao",
+        "ano": 1900,
+        "romancistaId": 99999
+      }
+---
+
+## 4. Erro — Título duplicado (`409 Conflict` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/livro"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "titulo": "DOM CASMURRO",
+        "ano": 1899,
+        "romancistaId": {{ROMANCISTA_ID}}
+      }
+---
