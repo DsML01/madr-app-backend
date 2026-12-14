@@ -82,7 +82,7 @@ class AuthIntegrationTest {
                         .content(objectMapper.writeValueAsString(new ContaRequest(
                                 "  Machado   de  Assis? ",
                                 "  Machado@Madr.com  ",
-                                "SenhaSegura123!"
+                                "Senh@123"
                         ))))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists(HttpHeaders.LOCATION))
@@ -94,10 +94,10 @@ class AuthIntegrationTest {
 
         Long idContaA = extrairId(contaAResult);
         Conta contaANoBanco = contaRepository.findById(idContaA).orElseThrow();
-        assertThat(contaANoBanco.getSenha()).isNotEqualTo("SenhaSegura123!");
-        assertThat(passwordEncoder.matches("SenhaSegura123!", contaANoBanco.getSenha())).isTrue();
+        assertThat(contaANoBanco.getSenha()).isNotEqualTo("Senh@123");
+        assertThat(passwordEncoder.matches("Senh@123", contaANoBanco.getSenha())).isTrue();
 
-        String tokenContaA = realizarLogin("machado@madr.com", "SenhaSegura123!");
+        String tokenContaA = realizarLogin("machado@madr.com", "Senh@123");
 
         mockMvc.perform(post("/romancista")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -127,7 +127,7 @@ class AuthIntegrationTest {
                         .content(objectMapper.writeValueAsString(new ContaRequest(
                                 "Jorge Amado",
                                 "jorge@madr.com",
-                                "OutraSenha456!"
+                                "Outr@456"
                         ))))
                 .andExpect(status().isCreated())
                 .andReturn();
@@ -166,13 +166,13 @@ class AuthIntegrationTest {
                         .content(objectMapper.writeValueAsString(new ContaRequest(
                                 "Clarice Lispector",
                                 "clarice@madr.com",
-                                "SenhaInicial123"
+                                "Init1234"
                         ))))
                 .andExpect(status().isCreated())
                 .andReturn();
 
         Long id = extrairId(criada);
-        String tokenInicial = realizarLogin("clarice@madr.com", "SenhaInicial123");
+        String tokenInicial = realizarLogin("clarice@madr.com", "Init1234");
 
         mockMvc.perform(put("/conta/{id}", id)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenInicial)
@@ -180,7 +180,7 @@ class AuthIntegrationTest {
                         .content(objectMapper.writeValueAsString(new ContaRequest(
                                 "  CLARICE   LISPECTOR  ",
                                 "clarice.nova@madr.com",
-                                "NovaSenha456"
+                                "Nova5678"
                         ))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
@@ -190,7 +190,7 @@ class AuthIntegrationTest {
 
         mockMvc.perform(post("/token")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new TokenRequest("clarice.nova@madr.com", "SenhaInicial123"))))
+                        .content(objectMapper.writeValueAsString(new TokenRequest("clarice.nova@madr.com", "Init1234"))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401))
@@ -327,6 +327,25 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.invalidFields.username").isArray())
                 .andExpect(jsonPath("$.invalidFields.email").isArray())
                 .andExpect(jsonPath("$.invalidFields.senha").isArray());
+
+        // Senha fora do intervalo 6..8 dígitos -> 400 ProblemDetail
+        mockMvc.perform(post("/conta")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "Machado de Assis", "email": "machado@madr.com", "senha": "12345"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.invalidFields.senha[0]").value("A senha deve ter entre 6 e 8 dígitos"));
+
+        mockMvc.perform(post("/conta")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "Machado de Assis", "email": "machado@madr.com", "senha": "123456789"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.invalidFields.senha[0]").value("A senha deve ter entre 6 e 8 dígitos"));
 
         mockMvc.perform(post("/token")
                         .contentType(MediaType.APPLICATION_JSON)

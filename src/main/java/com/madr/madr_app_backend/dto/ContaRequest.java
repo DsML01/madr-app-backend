@@ -18,7 +18,7 @@ public record ContaRequest(
         String email,
 
         @NotBlank(message = "A senha é obrigatória")
-        @Size(max = 72, message = "A senha deve ter no máximo 72 caracteres")
+        @Size(min = 6, max = 8, message = "A senha deve ter entre 6 e 8 dígitos")
         String senha
 ) {
     public ContaRequest {
