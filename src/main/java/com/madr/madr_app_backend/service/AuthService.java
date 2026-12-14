@@ -41,9 +41,11 @@ public class AuthService {
             return new TokenResponse(token, "Bearer");
         }
 
-        public TokenResponse renovarToken(AuthenticatedConta contaAutenticada)
-        {
-            String token = jwtService.gerarToken(contaAutenticada);
-            return new TokenResponse(token, "Bearer");
-        }
+    public TokenResponse renovarToken(AuthenticatedConta contaAutenticada)
+    {
+        Conta conta = contaRepository.findById(contaAutenticada.id())
+                .orElseThrow(() -> new BadCredentialsException("Conta não encontrada"));
+        String token = jwtService.gerarToken(new AuthenticatedConta(conta.getId(), conta.getEmail()));
+        return new TokenResponse(token, "Bearer");
+    }
 }
