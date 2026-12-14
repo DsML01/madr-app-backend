@@ -1,0 +1,31 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# GET /romancista — Listar e Filtrar Romancistas
+
+Rota pública de consulta do acervo de autores (não exige token).
+
+## 1. Listar todos os romancistas (`200 OK`)
+
+---
+type: request
+content:
+  - type: method
+    content: GET
+  - type: url
+    content: "{{BASE_URL}}/romancista"
+---
+
+## 2. Filtrar por nome parcial sanitizado (`200 OK`)
+
+---
+type: request
+content:
+  - type: method
+    content: GET
+  - type: url
+    content: "{{BASE_URL}}/romancista?nome=machado"
+---

@@ -1,0 +1,77 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# PATCH /romancista/{id} — Atualizar Romancista
+
+Rota protegida por JWT (`{{ACCESS_TOKEN}}`).
+
+## 1. Sucesso (`200 OK`)
+
+---
+type: request
+content:
+  - type: method
+    content: PATCH
+  - type: url
+    content: "{{BASE_URL}}/romancista/{{ROMANCISTA_ID}}"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "nome": "Joaquim Maria Machado de Assis"
+      }
+---
+
+## 2. Erro — Sem token (`401 Unauthorized` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: PATCH
+  - type: url
+    content: "{{BASE_URL}}/romancista/{{ROMANCISTA_ID}}"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "nome": "Sem Token"
+      }
+---
+
+## 3. Erro — Romancista não encontrado (`404 Not Found` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: PATCH
+  - type: url
+    content: "{{BASE_URL}}/romancista/99999"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "nome": "Autor Inexistente"
+      }
+---

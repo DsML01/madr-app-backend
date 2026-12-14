@@ -1,0 +1,55 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# POST /refresh-token — Renovar Token JWT
+
+Recebe um JWT válido no header `Authorization: Bearer` e emite um novo token com prazo de validade renovado, atualizando `ACCESS_TOKEN`.
+
+## 1. Sucesso — Renovar token vigente (`200 OK`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/refresh-token"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+  - type: post_script
+    content: |
+      if (response.status === 200 && response.body?.accessToken) {
+        await voiden.variables.set("ACCESS_TOKEN", response.body.accessToken);
+      }
+---
+
+## 2. Erro — Sem token (`401 Unauthorized` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/refresh-token"
+---
+
+## 3. Erro — Token inválido ou adulterado (`401 Unauthorized` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/refresh-token"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "token.invalido.adulterado"
+---
