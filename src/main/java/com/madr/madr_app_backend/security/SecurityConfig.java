@@ -18,6 +18,7 @@ public class SecurityConfig {
 
     private static final String[] SWAGGER_WHITELIST =
     {
+            "/v3/api-docs",
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-ui.html"
@@ -49,9 +50,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(SWAGGER_WHITELIST).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/conta", "/token").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/romancista/**", "/livro/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/romancista", "/romancista/**", "/livro", "/livro/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class).build();
     }
