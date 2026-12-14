@@ -9,7 +9,7 @@ import java.util.Locale;
 
 public record ContaRequest(
         @NotBlank(message = "O username é obrigatório")
-        @Size(min = 2, max = 255, message = "O username deve ter entre 2 e 255 caracteres")
+        @Size(min = 3, max = 30, message = "O username deve ter entre 3 e 30 caracteres")
         String username,
 
         @NotBlank(message = "O e-mail é obrigatório")

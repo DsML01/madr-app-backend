@@ -347,6 +347,24 @@ class AuthIntegrationTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.invalidFields.senha[0]").value("A senha deve ter entre 6 e 8 dígitos"));
 
+        mockMvc.perform(post("/conta")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "  ab  ", "email": "machado@madr.com", "senha": "123456"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.invalidFields.username[0]").value("O username deve ter entre 3 e 30 caracteres"));
+
+        mockMvc.perform(post("/conta")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "1234567890123456789012345678901", "email": "machado@madr.com", "senha": "123456"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.invalidFields.username[0]").value("O username deve ter entre 3 e 30 caracteres"));
+
         mockMvc.perform(post("/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new TokenRequest("inexistente@madr.com", "123456"))))
