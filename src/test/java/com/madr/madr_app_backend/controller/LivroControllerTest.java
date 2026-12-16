@@ -144,23 +144,23 @@ class LivroControllerTest {
     }
 
     @Test
-    @DisplayName("GET /livro - Deve retornar página filtrada com tamanho padrão 10 e ordenação por id")
+    @DisplayName("GET /livro - Deve retornar página filtrada com tamanho padrão 20 e ordenação por id")
     void deveListarLivrosPaginado() throws Exception {
         LivroResponse livro = new LivroResponse(1L, "dom casmurro", 1899, 1L);
         when(service.listar(eq("casmurro"), eq(1899), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(livro), PageRequest.of(0, 10, Sort.by("id")), 1));
+                .thenReturn(new PageImpl<>(List.of(livro), PageRequest.of(0, 20, Sort.by("id")), 1));
 
         mockMvc.perform(get("/livro")
                         .param("titulo", "casmurro")
                         .param("ano", "1899"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].titulo").value("dom casmurro"))
-                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.size").value(20))
                 .andExpect(jsonPath("$.totalElements").value(1));
 
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
         verify(service).listar(eq("casmurro"), eq(1899), pageableCaptor.capture());
-        assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(10);
+        assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(20);
         assertThat(pageableCaptor.getValue().getSort()).isEqualTo(Sort.by("id"));
     }
 

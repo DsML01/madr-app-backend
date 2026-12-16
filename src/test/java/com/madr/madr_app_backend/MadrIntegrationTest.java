@@ -77,7 +77,7 @@ class MadrIntegrationTest {
                         .param("titulo", "  CASMURRO ")
                         .param("ano", "1899"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.size").value(20))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].titulo").value("dom casmurro"))
                 .andExpect(jsonPath("$.content[0].romancistaId").value(romancistaId));

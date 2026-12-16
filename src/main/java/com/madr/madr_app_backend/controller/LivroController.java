@@ -69,7 +69,7 @@ public class LivroController {
     public ResponseEntity<Page<LivroResponse>> listar(
             @RequestParam(required = false) String titulo,
             @RequestParam(required = false) Integer ano,
-            @ParameterObject @PageableDefault(size = 10, sort = "id") Pageable pageable) {
+            @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
         return ResponseEntity.ok(service.listar(titulo, ano, pageable));
     }
 
