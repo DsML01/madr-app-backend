@@ -25,7 +25,7 @@ public class Romancista {
     @Column(name = "roma_nm_nome", nullable = false, unique = true)
     private String nome;
 
-    @OneToMany(mappedBy = "romancista", fetch = FetchType.LAZY, cascade = CascadeType.REMOVE, orphanRemoval = true)
+    @OneToMany(mappedBy = "romancista", fetch = FetchType.LAZY)
     private List<Livro> livros = new ArrayList<>();
 
     public Romancista(Long id, String nome) {
