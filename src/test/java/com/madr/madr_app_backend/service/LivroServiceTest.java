@@ -107,7 +107,7 @@ class LivroServiceTest {
 
         assertThatThrownBy(() -> serviceComCorrida.criar(new LivroRequest("  Dom Casmurro  ", 1900, machado.getId())))
                 .isInstanceOf(LivroConflictException.class)
-                .hasMessageContaining("dom casmurro");
+                .hasMessage("Livro já consta no MADR");
     }
 
     @Test
@@ -124,7 +124,7 @@ class LivroServiceTest {
                 new LivroPatchRequest("  Dom Casmurro  ", null, null)
         ))
                 .isInstanceOf(LivroConflictException.class)
-                .hasMessageContaining("dom casmurro");
+                .hasMessage("Livro já consta no MADR");
     }
 
     private LivroService criarServiceSimulandoCorridaNoExists() {

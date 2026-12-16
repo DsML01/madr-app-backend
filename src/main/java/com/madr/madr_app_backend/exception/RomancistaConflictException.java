@@ -4,6 +4,6 @@ public class RomancistaConflictException extends RuntimeException {
 
     public RomancistaConflictException(String nome)
     {
-        super("Já existe um(a) romancista cadastrado(a) com o nome: '" + nome + "'");
+        super("Romancista já consta no MADR");
     }
 }

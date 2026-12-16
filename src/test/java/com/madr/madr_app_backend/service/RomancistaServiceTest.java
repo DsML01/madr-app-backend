@@ -155,7 +155,7 @@ class RomancistaServiceTest {
 
         assertThatThrownBy(() -> service.criar(new RomancistRequest("  Machado de Assis  ")))
                 .isInstanceOf(RomancistaConflictException.class)
-                .hasMessageContaining("machado de assis");
+                .hasMessage("Romancista já consta no MADR");
     }
 
     @Test
@@ -168,6 +168,6 @@ class RomancistaServiceTest {
 
         assertThatThrownBy(() -> service.atualizar(1L, new RomancistRequest("  Machado de Assis  ")))
                 .isInstanceOf(RomancistaConflictException.class)
-                .hasMessageContaining("machado de assis");
+                .hasMessage("Romancista já consta no MADR");
     }
 }
