@@ -18,9 +18,11 @@ import org.mapstruct.factory.Mappers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -38,6 +40,9 @@ class LivroServiceTest {
 
     @Autowired
     private RomancistaRepository romancistaRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private final LivroMapper livroMapper = Mappers.getMapper(LivroMapper.class);
 
@@ -125,6 +130,50 @@ class LivroServiceTest {
         ))
                 .isInstanceOf(LivroConflictException.class)
                 .hasMessage("Livro já consta no MADR");
+    }
+
+    @Test
+    @DisplayName("Não deve traduzir falha de FK ao criar (romancista excluído entre findById e saveAndFlush) para LivroConflictException")
+    void naoDeveTraduzirFalhaDeForeignKeyParaLivroConflictAoCriar() {
+        Romancista clarice = romancistaRepository.saveAndFlush(new Romancista(null, "clarice lispector"));
+        LivroService serviceComExclusaoConcorrente = criarServiceSimulandoExclusaoConcorrenteDoRomancista();
+
+        assertThatThrownBy(() -> serviceComExclusaoConcorrente.criar(
+                new LivroRequest("A Hora da Estrela", 1977, clarice.getId())
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    @DisplayName("Não deve traduzir falha de FK ao atualizar (romancista excluído entre findById e saveAndFlush) para LivroConflictException")
+    void naoDeveTraduzirFalhaDeForeignKeyParaLivroConflictAoAtualizar() {
+        Romancista machado = romancistaRepository.saveAndFlush(new Romancista(null, "machado de assis"));
+        Romancista jorge = romancistaRepository.saveAndFlush(new Romancista(null, "jorge amado"));
+        Livro livroExistente = livroRepository.saveAndFlush(new Livro(null, "dom casmurro", 1899, machado));
+        LivroService serviceComExclusaoConcorrente = criarServiceSimulandoExclusaoConcorrenteDoRomancista();
+
+        assertThatThrownBy(() -> serviceComExclusaoConcorrente.atualizar(
+                livroExistente.getId(),
+                new LivroPatchRequest(null, null, jorge.getId())
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private LivroService criarServiceSimulandoExclusaoConcorrenteDoRomancista() {
+        RomancistaRepository repoComExclusaoAposBusca = (RomancistaRepository) Proxy.newProxyInstance(
+                RomancistaRepository.class.getClassLoader(),
+                new Class<?>[]{RomancistaRepository.class},
+                (proxy, method, args) -> {
+                    try {
+                        Object resultado = method.invoke(romancistaRepository, args);
+                        if ("findById".equals(method.getName())) {
+                            jdbcTemplate.update("DELETE FROM \"romancista\" WHERE \"roma_cd_id\" = ?", args[0]);
+                        }
+                        return resultado;
+                    } catch (InvocationTargetException ex) {
+                        throw ex.getTargetException();
+                    }
+                }
+        );
+        return new LivroService(livroRepository, repoComExclusaoAposBusca, livroMapper);
     }
 
     private LivroService criarServiceSimulandoCorridaNoExists() {

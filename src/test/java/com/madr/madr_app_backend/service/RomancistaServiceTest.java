@@ -170,4 +170,15 @@ class RomancistaServiceTest {
                 .isInstanceOf(RomancistaConflictException.class)
                 .hasMessage("Romancista já consta no MADR");
     }
+
+    @Test
+    @DisplayName("Deve propagar DataIntegrityViolationException quando a constraint violada não for uk_romancista_nome")
+    void devePropagarViolacaoQuandoNaoForUkRomancistaNome() {
+        when(repository.existsByNome("machado de assis")).thenReturn(false);
+        when(repository.saveAndFlush(any(Romancista.class)))
+                .thenThrow(new DataIntegrityViolationException("outra_constraint_qualquer"));
+
+        assertThatThrownBy(() -> service.criar(new RomancistRequest("Machado de Assis")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
 }
