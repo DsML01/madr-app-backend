@@ -4,6 +4,6 @@ public class RomancistaNotFoundException extends RuntimeException {
 
     public RomancistaNotFoundException(Long id)
     {
-        super("Romancista com id " + id + " não encotnrado no MADR");
+        super("Romancista não consta no MADR");
     }
 }
