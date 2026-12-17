@@ -11,14 +11,14 @@ import com.madr.madr_app_backend.model.Livro;
 import com.madr.madr_app_backend.model.Romancista;
 import com.madr.madr_app_backend.repository.LivroRepository;
 import com.madr.madr_app_backend.repository.RomancistaRepository;
+import com.madr.madr_app_backend.util.ConstraintViolationChecker;
 import com.madr.madr_app_backend.util.StringSanitizer;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import org.springframework.data.domain.Pageable;
 
 @Service
 public class LivroService {
@@ -55,7 +55,10 @@ public class LivroService {
             Livro salvo = livroRepository.saveAndFlush(livro);
             return livroMapper.toResponse(salvo);
         } catch (DataIntegrityViolationException ex) {
-            throw new LivroConflictException(tituloSanitizado);
+            if (ConstraintViolationChecker.isConstraintViolation(ex, "uk_livro_titulo")) {
+                throw new LivroConflictException(tituloSanitizado);
+            }
+            throw ex;
         }
     }
 
@@ -111,7 +114,10 @@ public class LivroService {
             Livro salvo = livroRepository.saveAndFlush(existente);
             return livroMapper.toResponse(salvo);
         } catch (DataIntegrityViolationException ex) {
-            throw new LivroConflictException(existente.getTitulo());
+            if (ConstraintViolationChecker.isConstraintViolation(ex, "uk_livro_titulo")) {
+                throw new LivroConflictException(existente.getTitulo());
+            }
+            throw ex;
         }
     }
 

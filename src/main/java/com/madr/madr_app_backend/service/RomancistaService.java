@@ -7,6 +7,7 @@ import com.madr.madr_app_backend.exception.RomancistaNotFoundException;
 import com.madr.madr_app_backend.mapper.RomancistaMapper;
 import com.madr.madr_app_backend.model.Romancista;
 import com.madr.madr_app_backend.repository.RomancistaRepository;
+import com.madr.madr_app_backend.util.ConstraintViolationChecker;
 import com.madr.madr_app_backend.util.StringSanitizer;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
@@ -38,7 +39,10 @@ public class RomancistaService {
             Romancista salvo = repository.saveAndFlush(romancista);
             return mapper.toResponse(salvo);
         } catch (DataIntegrityViolationException ex) {
-            throw new RomancistaConflictException(request.nome());
+            if (ConstraintViolationChecker.isConstraintViolation(ex, "uk_romancista_nome")) {
+                throw new RomancistaConflictException(request.nome());
+            }
+            throw ex;
         }
     }
 
@@ -78,7 +82,10 @@ public class RomancistaService {
             Romancista salvo = repository.saveAndFlush(existente);
             return mapper.toResponse(salvo);
         } catch (DataIntegrityViolationException ex) {
-            throw new RomancistaConflictException(novoNomeSanitizado);
+            if (ConstraintViolationChecker.isConstraintViolation(ex, "uk_romancista_nome")) {
+                throw new RomancistaConflictException(novoNomeSanitizado);
+            }
+            throw ex;
         }
     }
 
