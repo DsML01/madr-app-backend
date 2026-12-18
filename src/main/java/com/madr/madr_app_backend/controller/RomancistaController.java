@@ -1,7 +1,7 @@
 package com.madr.madr_app_backend.controller;
 
-import com.madr.madr_app_backend.dto.RomancistRequest;
-import com.madr.madr_app_backend.dto.RomancistResponse;
+import com.madr.madr_app_backend.dto.RomancistaRequest;
+import com.madr.madr_app_backend.dto.RomancistaResponse;
 import com.madr.madr_app_backend.service.RomancistaService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,8 +38,8 @@ public class RomancistaController {
             @ApiResponse(responseCode =  "409", description = "Romancista já cadastrado com esse nome")
     })
     @PostMapping
-    public ResponseEntity<RomancistResponse> criar(@RequestBody @Valid RomancistRequest request) {
-        RomancistResponse criado = service.criar(request);
+    public ResponseEntity<RomancistaResponse> criar(@RequestBody @Valid RomancistaRequest request) {
+        RomancistaResponse criado = service.criar(request);
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
                 .path("/{id}").buildAndExpand(criado.id()).toUri();
@@ -54,7 +54,7 @@ public class RomancistaController {
             @ApiResponse(responseCode = "404", description = "Romancista não encontrado")
     })
     @GetMapping("/{id}")
-    public ResponseEntity<RomancistResponse> buscarPorId(
+    public ResponseEntity<RomancistaResponse> buscarPorId(
             @PathVariable @Positive(message = "O id deve ser positivo") Long id) {
         return ResponseEntity.ok(service.buscarPorId(id));
     }
@@ -62,7 +62,7 @@ public class RomancistaController {
     @Operation(summary = "Lista romancistas com suporte a filtro por nome parcial")
     @ApiResponse(responseCode = "200", description = "Lista retornada com sucesso")
     @GetMapping
-    public ResponseEntity<List<RomancistResponse>> listar(@RequestParam(required = false) String nome) {
+    public ResponseEntity<List<RomancistaResponse>> listar(@RequestParam(required = false) String nome) {
         return ResponseEntity.ok(service.listar(nome));
     }
 
@@ -74,9 +74,9 @@ public class RomancistaController {
             @ApiResponse(responseCode = "409", description = "Nome já em uso por outro romancista")
     })
     @PatchMapping("/{id}")
-    public ResponseEntity<RomancistResponse> atualizar(
+    public ResponseEntity<RomancistaResponse> atualizar(
             @PathVariable @Positive(message = "O id deve ser positivo") Long id,
-            @RequestBody @Valid RomancistRequest request) {
+            @RequestBody @Valid RomancistaRequest request) {
         return ResponseEntity.ok(service.atualizar(id, request));
     }
 

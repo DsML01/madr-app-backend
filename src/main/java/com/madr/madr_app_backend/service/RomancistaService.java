@@ -1,7 +1,7 @@
 package com.madr.madr_app_backend.service;
 
-import com.madr.madr_app_backend.dto.RomancistRequest;
-import com.madr.madr_app_backend.dto.RomancistResponse;
+import com.madr.madr_app_backend.dto.RomancistaRequest;
+import com.madr.madr_app_backend.dto.RomancistaResponse;
 import com.madr.madr_app_backend.exception.RomancistaConflictException;
 import com.madr.madr_app_backend.exception.RomancistaNotFoundException;
 import com.madr.madr_app_backend.mapper.RomancistaMapper;
@@ -29,7 +29,7 @@ public class RomancistaService {
     }
 
     @Transactional
-    public RomancistResponse criar(RomancistRequest request) {
+    public RomancistaResponse criar(RomancistaRequest request) {
         if (repository.existsByNome(request.nome())) {
             throw new RomancistaConflictException(request.nome());
         }
@@ -47,14 +47,14 @@ public class RomancistaService {
     }
 
     @Transactional(readOnly = true)
-    public RomancistResponse buscarPorId(Long id) {
+    public RomancistaResponse buscarPorId(Long id) {
         Romancista romancista = repository.findById(id)
                 .orElseThrow(() -> new RomancistaNotFoundException(id));
         return mapper.toResponse(romancista);
     }
 
     @Transactional(readOnly = true)
-    public List<RomancistResponse> listar(String nomeFiltro) {
+    public List<RomancistaResponse> listar(String nomeFiltro) {
         if (nomeFiltro == null || nomeFiltro.isBlank()) {
             return repository.findAll(Sort.by("id")).stream()
                     .map(mapper::toResponse)
@@ -67,7 +67,7 @@ public class RomancistaService {
     }
 
     @Transactional
-    public RomancistResponse atualizar(Long id, RomancistRequest request) {
+    public RomancistaResponse atualizar(Long id, RomancistaRequest request) {
         Romancista existente = repository.findById(id)
                 .orElseThrow(() -> new RomancistaNotFoundException(id));
 

@@ -1,7 +1,7 @@
 package com.madr.madr_app_backend.service;
 
-import com.madr.madr_app_backend.dto.RomancistRequest;
-import com.madr.madr_app_backend.dto.RomancistResponse;
+import com.madr.madr_app_backend.dto.RomancistaRequest;
+import com.madr.madr_app_backend.dto.RomancistaResponse;
 import com.madr.madr_app_backend.exception.RomancistaConflictException;
 import com.madr.madr_app_backend.exception.RomancistaNotFoundException;
 import com.madr.madr_app_backend.mapper.RomancistaMapper;
@@ -56,7 +56,7 @@ class RomancistaServiceTest {
                     return new Romancista(1L, salvo.getNome());
                 });
 
-        RomancistResponse response = service.criar(new RomancistRequest("  Machado    de  Assis?  "));
+        RomancistaResponse response = service.criar(new RomancistaRequest("  Machado    de  Assis?  "));
 
         assertThat(response.id()).isEqualTo(1L);
         assertThat(response.nome()).isEqualTo("machado de assis");
@@ -69,7 +69,7 @@ class RomancistaServiceTest {
     void deveLancarConflitoAoCriarDuplicado() {
         when(repository.existsByNome("clarice lispector")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.criar(new RomancistRequest("  CLARICE LISPECTOR  ")))
+        assertThatThrownBy(() -> service.criar(new RomancistaRequest("  CLARICE LISPECTOR  ")))
                 .isInstanceOf(RomancistaConflictException.class);
     }
 
@@ -79,7 +79,7 @@ class RomancistaServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(new Romancista(1L, "machado de assis")));
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        RomancistResponse encontrado = service.buscarPorId(1L);
+        RomancistaResponse encontrado = service.buscarPorId(1L);
         assertThat(encontrado.nome()).isEqualTo("machado de assis");
 
         assertThatThrownBy(() -> service.buscarPorId(99L))
@@ -99,7 +99,7 @@ class RomancistaServiceTest {
         assertThat(service.listar(null)).hasSize(2);
         assertThat(service.listar("   ")).hasSize(2);
 
-        List<RomancistResponse> filtrados = service.listar("  MACHADO  ");
+        List<RomancistaResponse> filtrados = service.listar("  MACHADO  ");
         assertThat(filtrados).hasSize(1);
         assertThat(filtrados.getFirst().nome()).isEqualTo("machado de assis");
     }
@@ -112,7 +112,7 @@ class RomancistaServiceTest {
         when(repository.existsByNomeAndIdNot("joaquim maria machado", 1L)).thenReturn(false);
         when(repository.saveAndFlush(any(Romancista.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        RomancistResponse atualizado = service.atualizar(1L, new RomancistRequest("  Joaquim Maria Machado  "));
+        RomancistaResponse atualizado = service.atualizar(1L, new RomancistaRequest("  Joaquim Maria Machado  "));
 
         assertThat(atualizado.id()).isEqualTo(1L);
         assertThat(atualizado.nome()).isEqualTo("joaquim maria machado");
@@ -126,10 +126,10 @@ class RomancistaServiceTest {
         when(repository.findById(2L)).thenReturn(Optional.of(new Romancista(2L, "clarice lispector")));
         when(repository.existsByNomeAndIdNot("machado de assis", 2L)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.atualizar(99L, new RomancistRequest("Novo Nome")))
+        assertThatThrownBy(() -> service.atualizar(99L, new RomancistaRequest("Novo Nome")))
                 .isInstanceOf(RomancistaNotFoundException.class);
 
-        assertThatThrownBy(() -> service.atualizar(2L, new RomancistRequest("  MACHADO DE ASSIS ")))
+        assertThatThrownBy(() -> service.atualizar(2L, new RomancistaRequest("  MACHADO DE ASSIS ")))
                 .isInstanceOf(RomancistaConflictException.class);
     }
 
@@ -153,7 +153,7 @@ class RomancistaServiceTest {
         when(repository.saveAndFlush(any(Romancista.class)))
                 .thenThrow(new DataIntegrityViolationException("uk_romancista_nome"));
 
-        assertThatThrownBy(() -> service.criar(new RomancistRequest("  Machado de Assis  ")))
+        assertThatThrownBy(() -> service.criar(new RomancistaRequest("  Machado de Assis  ")))
                 .isInstanceOf(RomancistaConflictException.class)
                 .hasMessage("Romancista já consta no MADR");
     }
@@ -166,7 +166,7 @@ class RomancistaServiceTest {
         when(repository.saveAndFlush(any(Romancista.class)))
                 .thenThrow(new DataIntegrityViolationException("uk_romancista_nome"));
 
-        assertThatThrownBy(() -> service.atualizar(1L, new RomancistRequest("  Machado de Assis  ")))
+        assertThatThrownBy(() -> service.atualizar(1L, new RomancistaRequest("  Machado de Assis  ")))
                 .isInstanceOf(RomancistaConflictException.class)
                 .hasMessage("Romancista já consta no MADR");
     }
@@ -178,7 +178,7 @@ class RomancistaServiceTest {
         when(repository.saveAndFlush(any(Romancista.class)))
                 .thenThrow(new DataIntegrityViolationException("outra_constraint_qualquer"));
 
-        assertThatThrownBy(() -> service.criar(new RomancistRequest("Machado de Assis")))
+        assertThatThrownBy(() -> service.criar(new RomancistaRequest("Machado de Assis")))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

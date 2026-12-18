@@ -1,6 +1,6 @@
 package com.madr.madr_app_backend.dto;
 
-public record RomancistResponse (
+public record RomancistaResponse (
     Long id,
     String nome
 ){}
