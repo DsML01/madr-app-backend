@@ -8,7 +8,7 @@ import com.madr.madr_app_backend.mapper.RomancistaMapper;
 import com.madr.madr_app_backend.model.Romancista;
 import com.madr.madr_app_backend.repository.RomancistaRepository;
 import com.madr.madr_app_backend.util.ConstraintViolationChecker;
-import com.madr.madr_app_backend.util.StringSanitizer;
+import com.madr.madr_app_backend.domain.StringSanitizer;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
