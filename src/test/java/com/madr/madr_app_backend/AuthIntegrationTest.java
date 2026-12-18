@@ -3,7 +3,7 @@ package com.madr.madr_app_backend;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.madr.madr_app_backend.dto.ContaRequest;
-import com.madr.madr_app_backend.dto.RomancistRequest;
+import com.madr.madr_app_backend.dto.RomancistaRequest;
 import com.madr.madr_app_backend.dto.TokenRequest;
 import com.madr.madr_app_backend.model.Conta;
 import com.madr.madr_app_backend.repository.ContaRepository;
@@ -101,7 +101,7 @@ class AuthIntegrationTest {
 
         mockMvc.perform(post("/romancista")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new RomancistRequest("Clarice Lispector"))))
+                        .content(objectMapper.writeValueAsString(new RomancistaRequest("Clarice Lispector"))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401))
@@ -110,7 +110,7 @@ class AuthIntegrationTest {
         mockMvc.perform(post("/romancista")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token.invalido.adulterado")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new RomancistRequest("Clarice Lispector"))))
+                        .content(objectMapper.writeValueAsString(new RomancistaRequest("Clarice Lispector"))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401));
@@ -118,7 +118,7 @@ class AuthIntegrationTest {
         mockMvc.perform(post("/romancista")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenContaA)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new RomancistRequest("Clarice Lispector"))))
+                        .content(objectMapper.writeValueAsString(new RomancistaRequest("Clarice Lispector"))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nome").value("clarice lispector"));
 
@@ -308,7 +308,7 @@ class AuthIntegrationTest {
         mockMvc.perform(post("/romancista")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenExpirado)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new RomancistRequest("Autor"))))
+                        .content(objectMapper.writeValueAsString(new RomancistaRequest("Autor"))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401));

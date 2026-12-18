@@ -1,8 +1,8 @@
 package com.madr.madr_app_backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.madr.madr_app_backend.dto.RomancistRequest;
-import com.madr.madr_app_backend.dto.RomancistResponse;
+import com.madr.madr_app_backend.dto.RomancistaRequest;
+import com.madr.madr_app_backend.dto.RomancistaResponse;
 import com.madr.madr_app_backend.exception.GlobalExceptionHandler;
 import com.madr.madr_app_backend.exception.RomancistaConflictException;
 import com.madr.madr_app_backend.exception.RomancistaNotFoundException;
@@ -70,9 +70,9 @@ public class RomancistaControllerTest {
     @Test
     @DisplayName("POST /romancista - Deve retornar 201 Created quando autenticado e payload for válido")
     void deveCriarRomancistaComSucesso() throws Exception {
-        RomancistRequest request = new RomancistRequest("Machado de Assis");
-        RomancistResponse response = new RomancistResponse(1L, "machado de assis");
-        when(service.criar(any(RomancistRequest.class))).thenReturn(response);
+        RomancistaRequest request = new RomancistaRequest("Machado de Assis");
+        RomancistaResponse response = new RomancistaResponse(1L, "machado de assis");
+        when(service.criar(any(RomancistaRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/romancista")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken())
@@ -87,9 +87,9 @@ public class RomancistaControllerTest {
     @Test
     @DisplayName("POST /romancista?foo=bar - Deve retornar Location apenas com a URI do recurso criado (sem query params)")
     void deveIgnorarQueryParamsNoHeaderLocationAoCriar() throws Exception {
-        RomancistRequest request = new RomancistRequest("Machado de Assis");
-        RomancistResponse response = new RomancistResponse(1L, "machado de assis");
-        when(service.criar(any(RomancistRequest.class))).thenReturn(response);
+        RomancistaRequest request = new RomancistaRequest("Machado de Assis");
+        RomancistaResponse response = new RomancistaResponse(1L, "machado de assis");
+        when(service.criar(any(RomancistaRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/romancista")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken())
@@ -103,7 +103,7 @@ public class RomancistaControllerTest {
     @Test
     @DisplayName("POST /romancista - Deve retornar 400 Bad Request com lista ordenada de erros quando o nome for inválido")
     void deveRetornar400QuandoNomeForInvalido() throws Exception {
-        RomancistRequest requestInvalido = new RomancistRequest("");
+        RomancistaRequest requestInvalido = new RomancistaRequest("");
 
         mockMvc.perform(post("/romancista")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken())
@@ -153,8 +153,8 @@ public class RomancistaControllerTest {
     @Test
     @DisplayName("POST /romancista - Deve retornar 409 Conflict quando o autor já existir")
     void deveRetornar409QuandoNomeDuplicado() throws Exception {
-        RomancistRequest request = new RomancistRequest("Clarice Lispector");
-        when(service.criar(any(RomancistRequest.class)))
+        RomancistaRequest request = new RomancistaRequest("Clarice Lispector");
+        when(service.criar(any(RomancistaRequest.class)))
                 .thenThrow(new RomancistaConflictException("clarice lispector"));
 
         mockMvc.perform(post("/romancista")
@@ -169,7 +169,7 @@ public class RomancistaControllerTest {
     @Test
     @DisplayName("GET /romancista/{id} - Deve retornar 200 OK sem exigir token quando o autor existir")
     void deveBuscarPorIdComSucesso() throws Exception {
-        when(service.buscarPorId(1L)).thenReturn(new RomancistResponse(1L, "machado de assis"));
+        when(service.buscarPorId(1L)).thenReturn(new RomancistaResponse(1L, "machado de assis"));
 
         mockMvc.perform(get("/romancista/1"))
                 .andExpect(status().isOk())
@@ -192,8 +192,8 @@ public class RomancistaControllerTest {
     @DisplayName("GET /romancista - Deve retornar 200 OK sem exigir token com a lista de autores")
     void deveListarRomancistas() throws Exception {
         when(service.listar(null)).thenReturn(List.of(
-                new RomancistResponse(1L, "machado de assis"),
-                new RomancistResponse(2L, "clarice lispector")
+                new RomancistaResponse(1L, "machado de assis"),
+                new RomancistaResponse(2L, "clarice lispector")
         ));
 
         mockMvc.perform(get("/romancista"))
@@ -207,7 +207,7 @@ public class RomancistaControllerTest {
     @DisplayName("GET /romancista?nome= - Deve retornar 200 OK sem exigir token com a lista filtrada por nome")
     void deveListarRomancistasFiltrandoPorNome() throws Exception {
         when(service.listar("machado")).thenReturn(List.of(
-                new RomancistResponse(1L, "machado de assis")
+                new RomancistaResponse(1L, "machado de assis")
         ));
 
         mockMvc.perform(get("/romancista").param("nome", "machado"))
@@ -219,9 +219,9 @@ public class RomancistaControllerTest {
     @Test
     @DisplayName("PATCH /romancista/{id} - Deve retornar 200 OK ao atualizar autenticado")
     void deveAtualizarComSucesso() throws Exception {
-        RomancistRequest request = new RomancistRequest("Machado Atualizado");
-        when(service.atualizar(eq(1L), any(RomancistRequest.class)))
-                .thenReturn(new RomancistResponse(1L, "machado atualizado"));
+        RomancistaRequest request = new RomancistaRequest("Machado Atualizado");
+        when(service.atualizar(eq(1L), any(RomancistaRequest.class)))
+                .thenReturn(new RomancistaResponse(1L, "machado atualizado"));
 
         mockMvc.perform(patch("/romancista/1")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken())
@@ -234,8 +234,8 @@ public class RomancistaControllerTest {
     @Test
     @DisplayName("PATCH /romancista/{id} - Deve retornar 404 Not Found se tentar atualizar id inexistente")
     void deveRetornar404AoAtualizarInexistente() throws Exception {
-        RomancistRequest request = new RomancistRequest("Autor Qualquer");
-        when(service.atualizar(eq(99L), any(RomancistRequest.class)))
+        RomancistaRequest request = new RomancistaRequest("Autor Qualquer");
+        when(service.atualizar(eq(99L), any(RomancistaRequest.class)))
                 .thenThrow(new RomancistaNotFoundException(99L));
 
         mockMvc.perform(patch("/romancista/99")
@@ -248,8 +248,8 @@ public class RomancistaControllerTest {
     @Test
     @DisplayName("PATCH /romancista/{id} - Deve retornar 409 Conflict quando o novo nome já estiver em uso")
     void deveRetornar409AoAtualizarComNomeDuplicado() throws Exception {
-        RomancistRequest request = new RomancistRequest("Clarice Lispector");
-        when(service.atualizar(eq(1L), any(RomancistRequest.class)))
+        RomancistaRequest request = new RomancistaRequest("Clarice Lispector");
+        when(service.atualizar(eq(1L), any(RomancistaRequest.class)))
                 .thenThrow(new RomancistaConflictException("clarice lispector"));
 
         mockMvc.perform(patch("/romancista/1")
@@ -283,7 +283,7 @@ public class RomancistaControllerTest {
     @ValueSource(longs = {-1L, 0L})
     @DisplayName("GET, PATCH e DELETE /romancista/{id} - Deve retornar 400 quando o id na URL não for positivo")
     void deveRetornar400QuandoIdNaUrlNaoForPositivo(long idInvalido) throws Exception {
-        RomancistRequest request = new RomancistRequest("Machado de Assis");
+        RomancistaRequest request = new RomancistaRequest("Machado de Assis");
 
         mockMvc.perform(get("/romancista/{id}", idInvalido))
                 .andExpect(status().isBadRequest())
@@ -307,7 +307,7 @@ public class RomancistaControllerTest {
     @Test
     @DisplayName("POST, PATCH e DELETE /romancista - Deve retornar 401 com ProblemDetail quando chamado sem token")
     void deveRetornar401ComProblemDetailNasRotasProtegidasSemToken() throws Exception {
-        String body = objectMapper.writeValueAsString(new RomancistRequest("Machado de Assis"));
+        String body = objectMapper.writeValueAsString(new RomancistaRequest("Machado de Assis"));
 
         mockMvc.perform(post("/romancista")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -335,7 +335,7 @@ public class RomancistaControllerTest {
     @Test
     @DisplayName("POST, PATCH e DELETE /romancista - Deve retornar 401 com ProblemDetail quando o token for inválido")
     void deveRetornar401ComProblemDetailNasRotasProtegidasComTokenInvalido() throws Exception {
-        String body = objectMapper.writeValueAsString(new RomancistRequest("Machado de Assis"));
+        String body = objectMapper.writeValueAsString(new RomancistaRequest("Machado de Assis"));
         String tokenInvalido = "Bearer token.invalido.adulterado";
 
         mockMvc.perform(post("/romancista")

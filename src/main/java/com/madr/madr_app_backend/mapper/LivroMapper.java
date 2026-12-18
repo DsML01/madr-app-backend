@@ -6,7 +6,7 @@ import com.madr.madr_app_backend.model.Livro;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper (componentModel = "spring")
+@Mapper
 public interface LivroMapper {
     @Mapping(target = "romancistaId", source = "romancista.id")
     LivroResponse toResponse(Livro livro);

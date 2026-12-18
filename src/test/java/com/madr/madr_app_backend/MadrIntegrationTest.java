@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.madr.madr_app_backend.dto.LivroPatchRequest;
 import com.madr.madr_app_backend.dto.LivroRequest;
-import com.madr.madr_app_backend.dto.RomancistRequest;
+import com.madr.madr_app_backend.dto.RomancistaRequest;
 import com.madr.madr_app_backend.repository.LivroRepository;
 import com.madr.madr_app_backend.repository.RomancistaRepository;
 import com.madr.madr_app_backend.security.AuthenticatedConta;
@@ -68,7 +68,7 @@ class MadrIntegrationTest {
         MvcResult romancistaResult = mockMvc.perform(post("/romancista")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new RomancistRequest("  Machado de Assis  "))))
+                        .content(objectMapper.writeValueAsString(new RomancistaRequest("  Machado de Assis  "))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nome").value("machado de assis"))
                 .andReturn();
@@ -121,7 +121,7 @@ class MadrIntegrationTest {
         MvcResult romancistaResult = mockMvc.perform(post("/romancista")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new RomancistRequest("Clarice Lispector"))))
+                        .content(objectMapper.writeValueAsString(new RomancistaRequest("Clarice Lispector"))))
                 .andExpect(status().isCreated())
                 .andReturn();
 
@@ -146,7 +146,7 @@ class MadrIntegrationTest {
         MvcResult romancistaResult = mockMvc.perform(post("/romancista")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new RomancistRequest("Jorge Amado"))))
+                        .content(objectMapper.writeValueAsString(new RomancistaRequest("Jorge Amado"))))
                 .andExpect(status().isCreated())
                 .andReturn();
 
@@ -188,7 +188,7 @@ class MadrIntegrationTest {
         MvcResult romancistaResult = mockMvc.perform(post("/romancista")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new RomancistRequest("Jorge Amado"))))
+                        .content(objectMapper.writeValueAsString(new RomancistaRequest("Jorge Amado"))))
                 .andExpect(status().isCreated())
                 .andReturn();
 
