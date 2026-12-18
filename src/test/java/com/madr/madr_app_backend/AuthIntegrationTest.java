@@ -328,7 +328,6 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.invalidFields.email").isArray())
                 .andExpect(jsonPath("$.invalidFields.senha").isArray());
 
-        // Senha fora do intervalo 6..8 dígitos -> 400 ProblemDetail
         mockMvc.perform(post("/conta")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
