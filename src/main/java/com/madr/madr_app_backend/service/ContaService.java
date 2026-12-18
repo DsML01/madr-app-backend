@@ -37,10 +37,10 @@ public class ContaService {
 
         if (repository.existsByUsername(username))
         {
-            throw new ContaConflictException("Já existe uma conta cadastrada com esse username");
+            throw new ContaConflictException();
         }
         if (repository.existsByEmail(email)) {
-            throw new ContaConflictException("Já existe uma conta cadastrada com esse e-mail");
+            throw new ContaConflictException();
         }
 
         Conta conta = new Conta();
@@ -51,7 +51,7 @@ public class ContaService {
         try {
             return mapper.toResponse(repository.saveAndFlush(conta));
         } catch (DataIntegrityViolationException e) {
-            throw new ContaConflictException("Username ou e-mail já está em uso");
+            throw new ContaConflictException();
         }
     }
 
@@ -68,12 +68,12 @@ public class ContaService {
 
         if (repository.existsByUsernameAndIdNot(username, id))
         {
-            throw new ContaConflictException("Já existe uma conta cadastrada com esse username");
+            throw new ContaConflictException();
         }
 
         if (repository.existsByEmailAndIdNot(email, id))
         {
-            throw new ContaConflictException("Já existe uma conta cadastrada com esse email");
+            throw new ContaConflictException();
         }
 
         conta.setUsername(username);
@@ -83,7 +83,7 @@ public class ContaService {
         try {
             return mapper.toResponse(repository.saveAndFlush(conta));
         } catch (DataIntegrityViolationException e) {
-            throw new ContaConflictException("Username ou e-mail já está em uso");
+            throw new ContaConflictException();
         }
     }
 
