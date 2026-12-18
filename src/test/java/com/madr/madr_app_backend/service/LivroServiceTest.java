@@ -1,5 +1,6 @@
 package com.madr.madr_app_backend.service;
 
+import com.madr.madr_app_backend.PostgresTestBase;
 import com.madr.madr_app_backend.dto.LivroPatchRequest;
 import com.madr.madr_app_backend.dto.LivroRequest;
 import com.madr.madr_app_backend.dto.LivroResponse;
@@ -33,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestMethodOrder(MethodOrderer.Random.class)
-class LivroServiceTest {
+class LivroServiceTest extends PostgresTestBase {
 
     @Autowired
     private LivroRepository livroRepository;

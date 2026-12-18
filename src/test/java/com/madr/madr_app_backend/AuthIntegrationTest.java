@@ -11,7 +11,7 @@ import com.madr.madr_app_backend.repository.LivroRepository;
 import com.madr.madr_app_backend.repository.RomancistaRepository;
 import com.madr.madr_app_backend.security.AuthenticatedConta;
 import com.madr.madr_app_backend.security.JwtService;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
@@ -41,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestMethodOrder(MethodOrderer.Random.class)
-class AuthIntegrationTest {
+class AuthIntegrationTest extends PostgresTestBase {
 
     @Autowired
     private MockMvc mockMvc;
@@ -67,7 +67,7 @@ class AuthIntegrationTest {
     @Value("${madr.jwt.secret}")
     private String jwtSecret;
 
-    @BeforeEach
+    @AfterEach
     void limparBanco() {
         livroRepository.deleteAllInBatch();
         romancistaRepository.deleteAllInBatch();

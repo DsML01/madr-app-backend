@@ -1,5 +1,6 @@
 package com.madr.madr_app_backend.repository;
 
+import com.madr.madr_app_backend.PostgresTestBase;
 import com.madr.madr_app_backend.model.Conta;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-class ContaRepositoryTest {
+class ContaRepositoryTest extends PostgresTestBase {
 
     @Autowired
     private ContaRepository contaRepository;

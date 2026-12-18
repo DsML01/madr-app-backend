@@ -1,5 +1,6 @@
 package com.madr.madr_app_backend.repository;
 
+import com.madr.madr_app_backend.PostgresTestBase;
 import com.madr.madr_app_backend.model.Livro;
 import com.madr.madr_app_backend.model.Romancista;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-class LivroRepositoryTest {
+class LivroRepositoryTest extends PostgresTestBase {
 
     @Autowired
     private LivroRepository livroRepository;

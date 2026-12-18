@@ -2,11 +2,12 @@ package com.madr.madr_app_backend.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.madr.madr_app_backend.PostgresTestBase;
 import com.madr.madr_app_backend.repository.LivroRepository;
 import com.madr.madr_app_backend.repository.RomancistaRepository;
 import com.madr.madr_app_backend.security.AuthenticatedConta;
 import com.madr.madr_app_backend.security.JwtService;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestMethodOrder(MethodOrderer.Random.class)
-class RomancistaIntegrationTest {
+class RomancistaIntegrationTest extends PostgresTestBase {
 
     @Autowired
     private MockMvc mockMvc;
@@ -46,7 +47,7 @@ class RomancistaIntegrationTest {
     @Autowired
     private JwtService jwtService;
 
-    @BeforeEach
+    @AfterEach
     void limparBanco() {
         livroRepository.deleteAllInBatch();
         romancistaRepository.deleteAllInBatch();
