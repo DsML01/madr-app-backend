@@ -1,0 +1,50 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# DELETE /livro/{id} — Excluir Livro
+
+Rota protegida por JWT (`{{ACCESS_TOKEN}}`).
+
+## 1. Erro — Sem token (`401 Unauthorized` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: DELETE
+  - type: url
+    content: "{{BASE_URL}}/livro/{{LIVRO_ID}}"
+---
+
+## 2. Erro — Livro inexistente (`404 Not Found` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: DELETE
+  - type: url
+    content: "{{BASE_URL}}/livro/99999"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+---
+
+## 3. Sucesso (`204 No Content`)
+
+---
+type: request
+content:
+  - type: method
+    content: DELETE
+  - type: url
+    content: "{{BASE_URL}}/livro/{{LIVRO_ID}}"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+---

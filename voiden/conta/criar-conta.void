@@ -1,0 +1,88 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# POST /conta — Criar Conta
+
+Cadastra uma nova conta de usuário no MADR. A rota é pública, sanitiza o `username`, salva a senha em hash **BCrypt** e nunca devolve `senha` na resposta.
+
+## 1. Sucesso (`201 Created`)
+
+Cria a conta com as credenciais definidas no `.env` local (fora do Git) e salva `CONTA_ID` em variável de runtime para as demais requisições.
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/conta"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+      - key: Accept
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "username": "{{MADR_USERNAME}}",
+        "email": "{{MADR_EMAIL}}",
+        "senha": "{{MADR_SENHA}}"
+      }
+  - type: post_script
+    content: |
+      if (response.status === 201 && response.body?.id) {
+        await voiden.variables.set("CONTA_ID", String(response.body.id));
+      }
+---
+
+## 2. Erro — Conta já existente (`409 Conflict` · `ProblemDetail`)
+
+Repetir o mesmo `username` (mesmo com outra caixa/espaços) ou o mesmo `email` devolve `409` no formato RFC 9457.
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/conta"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "username": "  {{MADR_USERNAME}}?  ",
+        "email": "{{MADR_EMAIL}}",
+        "senha": "{{MADR_SENHA}}"
+      }
+---
+
+## 3. Erro — Dados inválidos (`400 Bad Request` · `ProblemDetail`)
+
+Username que fica vazio após sanitização e e-mail malformado retornam `400` com `invalidFields`.
+
+---
+type: request
+content:
+  - type: method
+    content: POST
+  - type: url
+    content: "{{BASE_URL}}/conta"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "username": "  ???  ",
+        "email": "email-invalido",
+        "senha": ""
+      }
+---

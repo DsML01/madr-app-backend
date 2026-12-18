@@ -9,6 +9,12 @@ import com.madr.madr_app_backend.exception.LivroConflictException;
 import com.madr.madr_app_backend.exception.LivroNotFoundException;
 import com.madr.madr_app_backend.exception.RomancistaNotFoundException;
 import com.madr.madr_app_backend.model.Livro;
+import com.madr.madr_app_backend.security.AuthenticatedConta;
+import com.madr.madr_app_backend.security.CustomAccessDeniedHandler;
+import com.madr.madr_app_backend.security.CustomAuthenticationEntryPoint;
+import com.madr.madr_app_backend.security.JwtAuthenticationFilter;
+import com.madr.madr_app_backend.security.JwtService;
+import com.madr.madr_app_backend.security.SecurityConfig;
 import com.madr.madr_app_backend.service.LivroService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +30,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.data.util.TypeInformation;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,23 +45,43 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(LivroController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({
+        GlobalExceptionHandler.class,
+        SecurityConfig.class,
+        JwtAuthenticationFilter.class,
+        CustomAuthenticationEntryPoint.class,
+        CustomAccessDeniedHandler.class,
+        JwtService.class
+})
 class LivroControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private JwtService jwtService;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @MockitoBean
     private LivroService service;
 
+    private String bearerToken() {
+        return "Bearer " + jwtService.gerarToken(new AuthenticatedConta(1L, "leitor@madr.com"));
+    }
+
     @Test
-    @DisplayName("POST /livro - Deve retornar 201 Created quando o payload for válido")
+    @DisplayName("POST /livro - Deve retornar 201 Created quando autenticado e payload for válido")
     void deveCriarLivroComSucesso() throws Exception {
         LivroRequest request = new LivroRequest("Dom Casmurro", 1899, 1L);
         LivroResponse response = new LivroResponse(1L, "dom casmurro", 1899, 1L);
@@ -62,6 +89,7 @@ class LivroControllerTest {
         when(service.criar(any(LivroRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -81,6 +109,7 @@ class LivroControllerTest {
         when(service.criar(any(LivroRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .queryParam("foo", "bar")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -92,6 +121,7 @@ class LivroControllerTest {
     @DisplayName("POST /livro - Deve retornar 400 quando título sanitizado for inválido")
     void deveRetornar400QuandoTituloSanitizadoForInvalido() throws Exception {
         mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"titulo": "  a  ", "ano": 1899, "romancistaId": 1}
@@ -109,6 +139,7 @@ class LivroControllerTest {
         when(service.criar(any(LivroRequest.class))).thenThrow(new RomancistaNotFoundException(99L));
 
         mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound())
@@ -122,6 +153,7 @@ class LivroControllerTest {
         when(service.criar(any(LivroRequest.class))).thenThrow(new LivroConflictException("dom casmurro"));
 
         mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isConflict())
@@ -129,7 +161,7 @@ class LivroControllerTest {
     }
 
     @Test
-    @DisplayName("GET /livro/{id} - Deve retornar 200 OK quando existir e 404 quando não existir")
+    @DisplayName("GET /livro/{id} - Deve retornar 200 OK sem exigir token quando existir e 404 quando não existir")
     void deveBuscarPorIdERetornar404QuandoInexistente() throws Exception {
         when(service.buscarPorId(1L)).thenReturn(new LivroResponse(1L, "dom casmurro", 1899, 1L));
         when(service.buscarPorId(99L)).thenThrow(new LivroNotFoundException(99L));
@@ -144,7 +176,7 @@ class LivroControllerTest {
     }
 
     @Test
-    @DisplayName("GET /livro - Deve retornar página filtrada com tamanho padrão 20 e ordenação por id")
+    @DisplayName("GET /livro - Deve retornar página filtrada sem exigir token com tamanho padrão 20 e ordenação por id")
     void deveListarLivrosPaginado() throws Exception {
         LivroResponse livro = new LivroResponse(1L, "dom casmurro", 1899, 1L);
         when(service.listar(eq("casmurro"), eq(1899), any(Pageable.class)))
@@ -178,7 +210,7 @@ class LivroControllerTest {
     }
 
     @Test
-    @DisplayName("PATCH /livro/{id} - Deve atualizar parcialmente e tratar 400, 404 e 409")
+    @DisplayName("PATCH /livro/{id} - Deve atualizar parcialmente autenticado e tratar 400, 404 e 409")
     void deveAtualizarLivroETratarErros() throws Exception {
         LivroPatchRequest patch = new LivroPatchRequest("Dom Casmurro Edição Especial", null, null);
         LivroResponse response = new LivroResponse(1L, "dom casmurro edição especial", 1899, 1L);
@@ -190,12 +222,14 @@ class LivroControllerTest {
                 .thenThrow(new LivroNotFoundException(99L));
 
         mockMvc.perform(patch("/livro/1")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(patch)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.titulo").value("dom casmurro edição especial"));
 
         mockMvc.perform(patch("/livro/1")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"titulo": "  a  "}
@@ -204,26 +238,30 @@ class LivroControllerTest {
                 .andExpect(jsonPath("$.invalidFields.titulo").isArray());
 
         mockMvc.perform(patch("/livro/2")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(patch)))
                 .andExpect(status().isConflict());
 
         mockMvc.perform(patch("/livro/99")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(patch)))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("DELETE /livro/{id} - Deve retornar 204 No Content ao excluir e 404 quando não existir")
+    @DisplayName("DELETE /livro/{id} - Deve retornar 204 No Content ao excluir autenticado e 404 quando não existir")
     void deveExcluirLivroERetornar404QuandoInexistente() throws Exception {
         doNothing().when(service).excluir(1L);
         doThrow(new LivroNotFoundException(99L)).when(service).excluir(99L);
 
-        mockMvc.perform(delete("/livro/1"))
+        mockMvc.perform(delete("/livro/1")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken()))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(delete("/livro/99"))
+        mockMvc.perform(delete("/livro/99")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken()))
                 .andExpect(status().isNotFound());
     }
 
@@ -238,12 +276,14 @@ class LivroControllerTest {
                 .andExpect(jsonPath("$.invalidFields.id[0]").value("O id deve ser positivo"));
 
         mockMvc.perform(patch("/livro/{id}", idInvalido)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(patch)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.invalidFields.id[0]").value("O id deve ser positivo"));
 
-        mockMvc.perform(delete("/livro/{id}", idInvalido))
+        mockMvc.perform(delete("/livro/{id}", idInvalido)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.invalidFields.id[0]").value("O id deve ser positivo"));
 
@@ -262,6 +302,7 @@ class LivroControllerTest {
     @DisplayName("POST /livro - Deve retornar 400 com ProblemDetail quando o JSON for malformado ou tiver tipo inválido")
     void deveRetornar400ComProblemDetailQuandoJsonForMalformado(String payloadInvalido) throws Exception {
         mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payloadInvalido))
                 .andExpect(status().isBadRequest())
@@ -269,6 +310,66 @@ class LivroControllerTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.title").isNotEmpty())
                 .andExpect(jsonPath("$.detail").isNotEmpty());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    @DisplayName("POST, PATCH e DELETE /livro - Deve retornar 401 com ProblemDetail quando chamado sem token")
+    void deveRetornar401ComProblemDetailNasRotasProtegidasSemToken() throws Exception {
+        String body = objectMapper.writeValueAsString(new LivroRequest("Dom Casmurro", 1899, 1L));
+
+        mockMvc.perform(post("/livro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.title").value("Não autenticado"));
+
+        mockMvc.perform(patch("/livro/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401));
+
+        mockMvc.perform(delete("/livro/1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401));
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    @DisplayName("POST, PATCH e DELETE /livro - Deve retornar 401 com ProblemDetail quando o token for inválido")
+    void deveRetornar401ComProblemDetailNasRotasProtegidasComTokenInvalido() throws Exception {
+        String body = objectMapper.writeValueAsString(new LivroRequest("Dom Casmurro", 1899, 1L));
+        String tokenInvalido = "Bearer token.invalido.adulterado";
+
+        mockMvc.perform(post("/livro")
+                        .header(HttpHeaders.AUTHORIZATION, tokenInvalido)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.title").value("Não autenticado"));
+
+        mockMvc.perform(patch("/livro/1")
+                        .header(HttpHeaders.AUTHORIZATION, tokenInvalido)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401));
+
+        mockMvc.perform(delete("/livro/1")
+                        .header(HttpHeaders.AUTHORIZATION, tokenInvalido))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401));
 
         verifyNoInteractions(service);
     }

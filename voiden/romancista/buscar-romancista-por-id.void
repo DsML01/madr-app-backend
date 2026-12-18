@@ -1,0 +1,42 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# GET /romancista/{id} — Buscar Romancista por ID
+
+Rota pública para consultar um autor pelo identificador.
+
+## 1. Sucesso (`200 OK`)
+
+---
+type: request
+content:
+  - type: method
+    content: GET
+  - type: url
+    content: "{{BASE_URL}}/romancista/{{ROMANCISTA_ID}}"
+---
+
+## 2. Erro — Romancista inexistente (`404 Not Found` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: GET
+  - type: url
+    content: "{{BASE_URL}}/romancista/99999"
+---
+
+## 3. Erro — ID inválido na URL (`400 Bad Request` · `ProblemDetail`)
+
+---
+type: request
+content:
+  - type: method
+    content: GET
+  - type: url
+    content: "{{BASE_URL}}/romancista/-1"
+---

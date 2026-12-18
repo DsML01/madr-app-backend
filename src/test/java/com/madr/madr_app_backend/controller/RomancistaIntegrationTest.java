@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.madr.madr_app_backend.repository.LivroRepository;
 import com.madr.madr_app_backend.repository.RomancistaRepository;
+import com.madr.madr_app_backend.security.AuthenticatedConta;
+import com.madr.madr_app_backend.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
@@ -12,12 +14,17 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -36,16 +43,24 @@ class RomancistaIntegrationTest {
     @Autowired
     private RomancistaRepository romancistaRepository;
 
+    @Autowired
+    private JwtService jwtService;
+
     @BeforeEach
     void limparBanco() {
         livroRepository.deleteAllInBatch();
         romancistaRepository.deleteAllInBatch();
     }
 
+    private String bearerToken() {
+        return "Bearer " + jwtService.gerarToken(new AuthenticatedConta(1L, "leitor@madr.com"));
+    }
+
     @Test
     @DisplayName("POST /romancista - Deve cadastrar e depois retornar 409 ao repetir nome com outra caixa e espaços")
     void deveRetornar409AoCadastrarDuplicadoComOutraCaixaEEspacos() throws Exception {
         MvcResult criado = mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "Machado de Assis"}
@@ -61,6 +76,7 @@ class RomancistaIntegrationTest {
                 .andExpect(jsonPath("$.id").value(id));
 
         mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "  MACHADO   de  ASSIS?  "}
@@ -74,6 +90,7 @@ class RomancistaIntegrationTest {
     @DisplayName("POST /romancista - Deve validar tamanho após sanitização e devolver array ordenado em invalidFields")
     void deveValidarTamanhoAposSanitizacaoEOrdenarErros() throws Exception {
         mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "  a  "}
@@ -83,6 +100,7 @@ class RomancistaIntegrationTest {
                 .andExpect(jsonPath("$.invalidFields.nome[0]").value("O nome deve ter entre 2 e 100 caracteres"));
 
         mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": ""}
@@ -97,6 +115,7 @@ class RomancistaIntegrationTest {
     @DisplayName("Fluxo completo: criar -> buscar por id -> listar com filtro -> atualizar -> excluir -> confirmar 404")
     void deveExecutarCicloCompletoSemMocks() throws Exception {
         MvcResult criado = mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "  Clarice Lispector  "}
@@ -116,6 +135,7 @@ class RomancistaIntegrationTest {
                 .andExpect(jsonPath("$[0].nome").value("clarice lispector"));
 
         mockMvc.perform(patch("/romancista/{id}", id)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "Clarice Atualizada"}
@@ -123,7 +143,8 @@ class RomancistaIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("clarice atualizada"));
 
-        mockMvc.perform(delete("/romancista/{id}", id))
+        mockMvc.perform(delete("/romancista/{id}", id)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken()))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/romancista/{id}", id))
@@ -134,6 +155,7 @@ class RomancistaIntegrationTest {
     @DisplayName("PATCH /romancista/{id} - Deve retornar 409 ao tentar atualizar para nome já usado por outro romancista")
     void deveRetornar409NoPatchParaNomeDeOutroRomancista() throws Exception {
         MvcResult primeiro = mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "Machado de Assis"}
@@ -142,6 +164,7 @@ class RomancistaIntegrationTest {
                 .andReturn();
 
         MvcResult segundo = mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "Jorge Amado"}
@@ -153,6 +176,7 @@ class RomancistaIntegrationTest {
         Long id2 = extractId(segundo);
 
         mockMvc.perform(patch("/romancista/{id}", id2)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "  MACHADO DE ASSIS  "}
@@ -170,6 +194,7 @@ class RomancistaIntegrationTest {
     @DisplayName("PATCH /romancista/{id} - Deve retornar 200 ao atualizar romancista para o próprio nome com outra caixa e espaços")
     void devePermitirAtualizarParaOMesmoNomeComOutraCaixaEEspacos() throws Exception {
         MvcResult criado = mockMvc.perform(post("/romancista")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "Machado de Assis"}
@@ -180,9 +205,10 @@ class RomancistaIntegrationTest {
         Long id = extractId(criado);
 
         mockMvc.perform(patch("/romancista/{id}", id)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"nome": "  MACHADO   DE   ASSIS  "}
+                                {"nome": "  MACHADO   de  ASSIS?  "}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))

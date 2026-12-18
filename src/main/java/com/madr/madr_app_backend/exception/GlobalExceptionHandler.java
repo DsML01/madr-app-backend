@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
@@ -124,6 +125,31 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setType(URI.create("https://madr.com/errors/bad-request"));
         return problem;
     }
+
+    @ExceptionHandler(ContaNotFoundException.class)
+    public ProblemDetail handleContaNotFound(ContaNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Conta não encontrada");
+        problem.setType(URI.create("https://madr.com/errors/not-found"));
+        return problem;
+    }
+
+    @ExceptionHandler(ContaConflictException.class)
+    public ProblemDetail handleContaConflict(ContaConflictException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Conflito de dados");
+        problem.setType(URI.create("https://madr.com/errors/conflict"));
+        return problem;
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ProblemDetail handleBadCredentials(BadCredentialsException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        problem.setTitle("Não autenticado");
+        problem.setType(URI.create("https://madr.com/errors/unauthorized"));
+        return problem;
+    }
+
 
     private void adicionarErrosDeCampo(Map<String, Set<String>> invalidFields, List<FieldError> fieldErrors) {
         for (FieldError error : fieldErrors) {

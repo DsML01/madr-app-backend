@@ -1,0 +1,89 @@
+---
+version: 1.4.6
+generatedBy: Voiden app
+generatedAt: 2026-12-11T23:45:00.000Z
+---
+
+# PUT /conta/{id} — Atualizar Própria Conta
+
+Exige autenticação JWT (`Authorization: Bearer`) e autorização de dono: **só o titular da conta pode alterá-la**.
+
+## 1. Sucesso — Dono atualiza a própria conta (`200 OK`)
+
+Usa o `{{ACCESS_TOKEN}}` alimentado pela requisição `POST /token` e o `{{CONTA_ID}}`.
+
+---
+type: request
+content:
+  - type: method
+    content: PUT
+  - type: url
+    content: "{{BASE_URL}}/conta/{{CONTA_ID}}"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "username": "{{MADR_USERNAME}}",
+        "email": "{{MADR_EMAIL}}",
+        "senha": "{{MADR_SENHA}}"
+      }
+---
+
+## 2. Erro — Sem token (`401 Unauthorized` · `ProblemDetail`)
+
+Barrado no filtro do Spring Security (`CustomAuthenticationEntryPoint`).
+
+---
+type: request
+content:
+  - type: method
+    content: PUT
+  - type: url
+    content: "{{BASE_URL}}/conta/{{CONTA_ID}}"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "username": "{{MADR_USERNAME}}",
+        "email": "{{MADR_EMAIL}}",
+        "senha": "{{MADR_SENHA}}"
+      }
+---
+
+## 3. Erro — Tentar alterar a conta de outra pessoa (`403 Forbidden` · `ProblemDetail`)
+
+Usuário autenticado tentando alterar `{{OUTRA_CONTA_ID}}` recebe `403` via `CustomAccessDeniedHandler`.
+
+---
+type: request
+content:
+  - type: method
+    content: PUT
+  - type: url
+    content: "{{BASE_URL}}/conta/{{OUTRA_CONTA_ID}}"
+  - type: auth-type
+    content: bearer-token
+  - type: bearer-token
+    content: "{{ACCESS_TOKEN}}"
+  - type: headers-table
+    content:
+      - key: Content-Type
+        value: application/json
+  - type: json_body
+    content: |
+      {
+        "username": "Tentativa Invasao",
+        "email": "invasor@madr.com",
+        "senha": "{{MADR_SENHA}}"
+      }
+---
