@@ -1,6 +1,6 @@
 package com.madr.madr_app_backend.dto;
 
-import com.madr.madr_app_backend.util.StringSanitizer;
+import com.madr.madr_app_backend.domain.StringSanitizer;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

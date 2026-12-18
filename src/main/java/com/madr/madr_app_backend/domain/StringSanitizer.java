@@ -1,4 +1,4 @@
-package com.madr.madr_app_backend.util;
+package com.madr.madr_app_backend.domain;
 
 import java.text.Normalizer;
 import java.util.Locale;
