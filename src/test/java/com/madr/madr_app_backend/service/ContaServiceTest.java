@@ -108,12 +108,42 @@ class ContaServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(existente));
         when(repository.existsByUsernameAndIdNot("machado de assis", 1L)).thenReturn(false);
         when(repository.existsByEmailAndIdNot("machado@madr.com", 1L)).thenReturn(false);
+        when(repository.saveAndFlush(any(Conta.class)))
+                .thenThrow(new DataIntegrityViolationException("uk_conta_username"));
 
         assertThatThrownBy(() -> service.atualizar(
                 1L,
                 new ContaRequest("Machado de Assis", "machado@madr.com", "novaSenha"),
                 1L
         )).isInstanceOf(ContaConflictException.class);
+    }
+
+    @Test
+    @DisplayName("Deve propagar DataIntegrityViolationException quando a violação não for uk_conta_username nem uk_conta_email")
+    void devePropagarViolacaoDeIntegridadeForaDasConstraintsUnicasDeConta() {
+        when(repository.existsByUsername("machado de assis")).thenReturn(false);
+        when(repository.existsByEmail("machado@madr.com")).thenReturn(false);
+        when(repository.saveAndFlush(any(Conta.class)))
+                .thenThrow(new DataIntegrityViolationException("ck_outra_restricao"));
+
+        assertThatThrownBy(() -> service.criar(new ContaRequest("Machado de Assis", "machado@madr.com", "123456")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        Conta existente = new Conta();
+        existente.setId(1L);
+        existente.setUsername("antigo");
+        existente.setEmail("antigo@madr.com");
+        existente.setSenha("$2a$10$hash");
+
+        when(repository.findById(1L)).thenReturn(Optional.of(existente));
+        when(repository.existsByUsernameAndIdNot("machado de assis", 1L)).thenReturn(false);
+        when(repository.existsByEmailAndIdNot("machado@madr.com", 1L)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.atualizar(
+                1L,
+                new ContaRequest("Machado de Assis", "machado@madr.com", "123456"),
+                1L
+        )).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
